@@ -32,3 +32,20 @@
       </section>
       <section id="galleryView" class="view hidden"><div class="heading"><div><p class="eyebrow">COMUNIDAD DANIA</p><h1>Galería de juegos</h1><p class="muted">Descubre y juega proyectos publicados por otras personas.</p></div><button id="refreshGallery">↻ Actualizar</button></div><div id="publicGames" class="project-grid"></div></section>
       <section id="playView" class="view hidden"><div class="heading"><div><p class="eyebrow">JUGANDO EN DANIA</p><h1 id="publicGameTitle">Juego</h1></div><button class="back-gallery" onclick="location.href=location.pathname">Volver a danIA</button></div><iframe id="publicGameFrame" title="Juego público" sandbox="allow-scripts" allow="fullscreen" class="game-frame"></iframe></section>
+    </section>
+  </main>
+  <dialog id="projectDialog">
+    <form id="projectForm" method="dialog">
+      <div class="dialog-head"><div><p class="eyebrow">NUEVO ESPACIO</p><h2>Crear proyecto</h2></div><button type="button" id="closeDialog" class="icon-button" aria-label="Cerrar">✕</button></div>
+      <label for="projectName">Nombre del proyecto</label>
+      <input id="projectName" maxlength="60" placeholder="Mi primer juego" required>
+      <label for="projectType">Tipo de proyecto</label>
+      <select id="projectType"><option value="Juego web 3D">Juego web 3D</option><option value="Juego web 2D">Juego web 2D</option><option value="Otro">Otro</option></select>
+      <div class="dialog-actions"><button type="button" id="cancelDialog">Cancelar</button><button type="submit" class="primary">Crear proyecto</button></div>
+    </form>
+  </dialog>
+  <footer>danIA Game Studio · Estudio web 3D</footer>
+  <script src="app.js?v=6" defer></script>
+  <script src="studio.js?v=2" defer></script>
+</body>
+</html>
