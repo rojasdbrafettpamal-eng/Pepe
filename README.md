@@ -6,6 +6,8 @@ Esta versión corrige el diálogo de creación: no se abre automáticamente; los
 - `index.html`: interfaz principal.
 - `styles.css`: estilos adaptables a Android.
 - `app.js`: proyectos, editor, vista previa y chat.
+- `unity.js`: interfaz para solicitar y descargar scripts C# de Unity.
+- `functions/api/unity.js`: función segura que solicita scripts a Gemini sin exponer la clave.
 - `manifest.webmanifest`: configuración PWA.
 - `sw.js`: caché PWA (no intercepta `/api/`).
 - `icon.svg`: icono.
@@ -30,7 +32,11 @@ Opcional: añade `GEMINI_MODEL` como variable normal con el identificador de un 
 La interfaz puede abrirse como sitio estático para probar el editor, proyectos y modal. El chat necesita un despliegue que ejecute Pages Functions y el secreto configurado. Los datos de proyectos se guardan en el almacenamiento local del navegador del dispositivo.
 
 ## Limitaciones actuales
-- No integra Unity Editor ni compila APK/Unity builds.
+- La opción Unity genera scripts C# para ejecutar dentro de Unity; todavía no controla Unity Editor ni compila APK/Unity builds automáticamente. Los scripts de escena se descargan y se colocan en `Assets/Editor`.
 - Los juegos 3D web necesitarán código y una biblioteca 3D como Three.js o Babylon.js.
 - No incluye cuentas de usuario, sincronización en nube ni multijugador.
 - El uso de Gemini puede tener cuotas, límites y costes según la cuenta y las condiciones de Google.
+
+
+## Crear con Unity
+La opción **Crear con Unity** necesita Cloudflare Pages Functions y el secreto `GEMINI_API_KEY`. Escribe lo que quieres construir, genera el script C# y descarga el archivo. Para crear una escena desde el editor, coloca el archivo descargado dentro de `Assets/Editor`, abre Unity y ejecuta la opción del menú `Tools/danIA` que crea el script. Esta función genera código: no instala Unity ni sustituye el editor.
