@@ -18,3 +18,60 @@
 body.in-game-editor .topbar,body.in-game-editor footer,body.in-game-editor .sidebar{display:none}body.in-game-editor .layout{display:block;min-height:0}body.in-game-editor .content{padding:0;max-width:none}
 @media(max-width:850px){.editor-view{height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}.editor-workspace{grid-template-columns:132px minmax(180px,1fr) 145px;height:calc(100% - 105px)}.editor-panel{padding:8px}.editor-panel h3{font-size:10px}.editor-top{gap:6px;padding:7px}.editor-top button,.editor-toolbar button{padding:9px;font-size:12px}.editor-toolbar{padding:7px}.editor-toolbar span{font-size:10px}.inspector-fields{gap:3px}.inspector input{padding:7px 4px;font-size:11px}}
 @media(max-width:560px) and (orientation:portrait){.editor-workspace{grid-template-columns:104px minmax(120px,1fr);grid-template-rows:minmax(220px,1fr) auto}.editor-viewport{grid-column:2;grid-row:1}.editor-panel:first-child{grid-column:1;grid-row:1}.inspector{grid-column:1/-1;grid-row:2;max-height:190px;border-left:0;border-top:1px solid var(--line)}.editor-view{height:auto;min-height:calc(100dvh - 68px);overflow:visible}.editor-workspace{height:auto;min-height:calc(100dvh - 170px)}.editor-viewport canvas{height:55vh}.editor-top #editorSaveState{display:none}}
+
+
+/* Interfaz clara y cómoda para danIA */
+:root{--bg:#0b1322;--panel:#121f33;--panel2:#1b2b44;--line:#2b405f;--accent:#648cff;--accent2:#a9bcff}
+body{line-height:1.5}
+.content{max-width:1440px;padding:clamp(16px,3vw,36px)}
+.heading{margin-bottom:28px}
+.heading h1{letter-spacing:-.7px}
+.sidebar{padding:20px 12px}
+.nav{min-height:46px;font-weight:650;font-size:14px;border:1px solid transparent;transition:background .15s,border-color .15s}
+.nav.active{background:#203453;border-color:#39537c;color:#fff}
+.side-note{line-height:1.65}
+.project-card,.chat-panel{border-radius:18px;padding:clamp(16px,2.5vw,24px);box-shadow:0 8px 28px #0002}
+.project-grid{gap:18px}
+button{min-height:44px;font-weight:600;touch-action:manipulation}
+input,select,textarea{min-height:46px}
+textarea{line-height:1.55}
+#assistantView .heading{margin-bottom:16px}
+#assistantView .chat-panel{max-width:900px;margin:0 auto}
+.messages{min-height:300px;max-height:55vh;padding:8px 2px 16px}
+.bubble{font-size:14px;padding:13px 16px;border-radius:16px}
+.bubble.assistant{border:1px solid #2d4262}
+.bubble.user{background:#29477c}
+.composer{gap:12px}
+.composer textarea{min-height:64px}
+.composer button{min-width:110px}
+#chatStatus{margin:12px 2px 0}
+.editor-top button,.editor-toolbar button{min-height:44px}
+@media(max-width:700px){
+ .topbar{height:auto;min-height:62px;gap:8px;flex-wrap:wrap;padding:10px 12px}
+ .brand{font-size:17px}
+ .top-actions{margin-left:auto}
+ .top-actions button{padding:9px 11px;font-size:12px}
+ .sidebar{position:sticky;top:0;z-index:5;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;padding:7px;background:#0e1727}
+ .nav{min-width:0;min-height:48px;text-align:center;white-space:normal;padding:6px 3px;margin:0;font-size:10px;line-height:1.2;overflow-wrap:anywhere}
+ .content{padding:22px 14px}
+ .heading{gap:12px;margin-bottom:20px}
+ .heading button{width:auto;min-width:130px}
+ .project-grid{grid-template-columns:1fr;gap:12px}
+ .project-card{min-height:0}
+ #assistantView .chat-panel{padding:13px}
+ .messages{min-height:260px;max-height:52vh}
+ .composer{flex-direction:column;align-items:stretch}
+ .composer button{width:100%}
+ .studio-grid{gap:12px}
+ .studio-actions{display:grid;grid-template-columns:1fr}
+}
+@media(max-width:380px){
+ .nav{font-size:9px}
+ .brand small{letter-spacing:1px}
+ .top-actions button{font-size:11px}
+}
+@media(max-width:850px) and (orientation:landscape){
+ .editor-view{height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+ .editor-workspace{grid-template-columns:150px minmax(0,1fr) 170px;height:calc(100% - 100px)}
+ .editor-viewport canvas{min-height:0}
+}
