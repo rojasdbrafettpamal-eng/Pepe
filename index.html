@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#101827"><meta name="description" content="danIA Game Studio: crea y organiza proyectos de videojuegos.">
-  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=5">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=6">
   <title>danIA Game Studio</title>
 </head>
 <body>
-  <header class="topbar"><a class="brand" href="#"><img src="icon.svg" alt="" width="34" height="34"><span>danIA <small>GAME STUDIO</small></span></a><div class="top-actions"><span id="connection" class="status">IA sin conectar</span><button id="newProjectTop" class="primary">＋ Nuevo proyecto</button></div></header>
+  <header class="topbar"><a class="brand" href="#"><img src="icon.svg" alt="" width="34" height="34"><span>danIA <small>GAME STUDIO</small></span></a><div class="top-actions"><span id="connection" class="status">IA: servidor necesario</span><button id="newProjectTop" class="primary">＋ Nuevo proyecto</button></div></header>
   <main class="layout">
-    <aside class="sidebar"><h2>Estudio</h2><button class="nav active" data-view="projects">▦ Proyectos</button><button class="nav" data-view="editor">⌘ Editor</button><button class="nav" data-view="assistant">✦ Asistente IA</button><button class="nav" data-view="studio">▣ Estudio 3D</button><button class="nav" data-view="gallery">🌐 Galería</button><div class="side-note"><b>Nota</b><p>GitHub Pages permite crear y guardar proyectos en este dispositivo. La generación con IA y la galería pública necesitan conectar un servidor.</p></div></aside>
+    <aside class="sidebar"><h2>Estudio</h2><button class="nav active" data-view="projects">▦ Proyectos</button><button class="nav" data-view="editor">⌘ Editor</button><button class="nav" data-view="assistant">✦ Asistente IA</button><button class="nav" data-view="studio">▣ Estudio 3D</button><button class="nav" data-view="gallery">🌐 Galería</button><div class="side-note"><b>Nota</b><p>Tus proyectos se guardan en este dispositivo. Para conversar con danIA y generar juegos, hay que activar el servidor seguro.</p></div></aside>
     <section class="content">
       <section id="projectsView" class="view"><div class="heading"><div><p class="eyebrow">TU ESPACIO DE CREACIÓN</p><h1>Mis proyectos</h1><p class="muted">Crea un proyecto y empieza a construir tu juego.</p></div><button id="newProject" class="primary">＋ Crear proyecto</button></div><div id="projectList" class="project-grid"></div></section>
       <section id="editorView" class="view hidden editor-view">
@@ -22,7 +22,7 @@
         </div>
         <details class="code-tools"><summary>Herramientas avanzadas: código HTML</summary><div class="heading"><h3 id="editorTitle">Código del proyecto</h3><div class="button-row"><button id="saveCode">Guardar código</button><button id="runPreview" class="primary">Ejecutar código</button></div></div><textarea id="codeEditor" spellcheck="false"></textarea><iframe id="preview" title="Vista previa del código" sandbox="allow-scripts"></iframe></details>
       </section>
-      <section id="assistantView" class="view hidden"><div class="heading"><div><p class="eyebrow">ASISTENTE</p><h1>Habla con danIA</h1><p class="muted">Describe el juego o la función que quieres crear.</p></div></div><div class="chat-panel"><div id="messages" class="messages"><div class="bubble assistant">¡Hola! Soy el asistente de danIA. Cuando conectemos el servidor Gemini podré responderte aquí. Mientras tanto, puedes preparar tu idea.</div></div><form id="chatForm" class="composer"><textarea id="chatInput" rows="2" placeholder="Ej.: Crea un juego 3D de carreras..." required></textarea><button class="primary" type="submit">Enviar</button></form><p id="chatStatus" class="muted small">Estado: esperando configuración del servidor.</p></div></section>
+      <section id="assistantView" class="view hidden"><div class="heading"><div><p class="eyebrow">ASISTENTE</p><h1>Habla con danIA</h1><p class="muted">Habla con danIA, pídele ideas o dile que construya tu juego.</p></div></div><div class="chat-panel"><div id="messages" class="messages"><div class="bubble assistant">¡Hola! Soy el asistente de danIA. ¡Hola! Soy danIA. Puedo ayudarte a diseñar tu juego y, con el servidor conectado, crear proyectos directamente en tu editor.</div></div><form id="chatForm" class="composer"><textarea id="chatInput" rows="2" placeholder="Ej.: Crea un juego 3D de carreras..." required></textarea><button class="primary" type="submit">Enviar</button></form><p id="chatStatus" class="muted small">La conexión de IA requiere activar el servidor seguro.</p></div></section>
       <section id="studioView" class="view hidden">
         <div class="heading"><div><p class="eyebrow">MOTOR 3D WEB</p><h1>Estudio 3D</h1><p class="muted">Crea un juego 3D para navegador, guárdalo y compártelo con la comunidad.</p></div></div>
         <div class="studio-grid">
@@ -54,7 +54,7 @@
     </form>
   </dialog>
   <footer>danIA Game Studio · Estudio web 3D</footer>
-  <script src="app.js?v=7" defer></script>
+  <script src="app.js?v=8" defer></script>
   <script src="editor.js?v=1" defer></script>
   <script src="studio.js?v=2" defer></script>
 </body>
