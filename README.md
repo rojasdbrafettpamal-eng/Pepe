@@ -1,42 +1,58 @@
 # danIA Game Studio
 
-Esta versión corrige el diálogo de creación: no se abre automáticamente; los botones Crear, Cancelar y X tienen eventos conectados. Incluye proyectos locales, editor HTML y vista previa, además de una ruta de servidor para Gemini.
+danIA Game Studio está evolucionando hacia un estudio de videojuegos 3D para navegador. No requiere instalar Unity ni exportar APK para crear y jugar proyectos.
 
-## Archivos
-- `index.html`: interfaz principal.
-- `styles.css`: estilos adaptables a Android.
-- `app.js`: proyectos, editor, vista previa y chat.
-- `unity.js`: interfaz para solicitar y descargar scripts C# de Unity.
-- `functions/api/unity.js`: función segura que solicita scripts a Gemini sin exponer la clave.
-- `manifest.webmanifest`: configuración PWA.
-- `sw.js`: caché PWA (no intercepta `/api/`).
-- `icon.svg`: icono.
-- `functions/api/chat.js`: función de servidor que consulta Gemini.
+## Funciones de esta versión
+- Estudio 3D: describe un juego y Gemini genera un documento HTML con Three.js para ejecutarlo en el navegador.
+- Vista previa dentro de la aplicación, con iframe aislado.
+- Guardado local de proyectos 3D en el dispositivo/navegador.
+- Galería pública para descubrir, abrir y jugar proyectos que se publiquen.
+- Enlaces compartibles para que otras personas abran directamente un juego.
+- Los proyectos 3D usan HTML + Three.js. La generación requiere un despliegue con Cloudflare Pages Functions y la variable secreta GEMINI_API_KEY.
 
-## IMPORTANTE: GitHub Pages no ejecuta la función de servidor
-No publiques esta versión solo con GitHub Pages esperando que el chat funcione. GitHub Pages sirve archivos estáticos; no ejecuta `functions/api/chat.js`. Para usar la función incluida, despliega el repositorio como **Cloudflare Pages** (con integración de GitHub y compatibilidad con Pages Functions).
+## Archivos importantes
+- `index.html`, `styles.css`, `app.js`: interfaz y proyectos/editor web.
+- `studio.js`: estudio 3D, guardado local, vista previa y galería.
+- `functions/api/generate-game.js`: generación de juegos HTML 3D con Gemini.
+- `functions/api/games.js`: API para publicar, listar y abrir juegos públicos.
+- `schema.sql`: estructura de la base de datos D1.
+- `sw.js`: actualización/caché de la PWA.
 
-## Dónde se coloca la API key
-Después de desplegar el proyecto en Cloudflare Pages:
-1. Abre el panel de Cloudflare y entra en tu proyecto Pages.
-2. Ve a **Settings → Variables and Secrets** (el nombre puede variar según la interfaz).
-3. Añade una variable de tipo **Secret** con nombre exacto `GEMINI_API_KEY`.
-4. Pega el valor de tu clave Gemini en el campo secreto y guarda.
-5. Vuelve a desplegar el proyecto para que la función reciba el secreto.
+## Configuración del servidor (necesaria para IA y galería)
+GitHub Pages solo sirve archivos estáticos; no ejecuta las funciones de servidor. Para activar todas las funciones, despliega el repositorio con **Cloudflare Pages** conectado a GitHub.
 
-Opcional: añade `GEMINI_MODEL` como variable normal con el identificador de un modelo Gemini disponible en tu cuenta. Si no la añades, el código usa `gemini-2.5-flash`.
+### 1. Configurar Gemini
+En Cloudflare Pages, abre Settings → Variables and Secrets y añade:
+- Tipo: Secret
+- Nombre: `GEMINI_API_KEY`
+- Valor: tu clave privada de Gemini
 
-**Nunca pegues la clave en `index.html`, `app.js`, `README.md`, GitHub ni en una captura.** No compartas la clave en el chat.
+Opcional: configura `GEMINI_MODEL`. Si no existe, se usa `gemini-2.5-flash`.
 
-## Desarrollo local
-La interfaz puede abrirse como sitio estático para probar el editor, proyectos y modal. El chat necesita un despliegue que ejecute Pages Functions y el secreto configurado. Los datos de proyectos se guardan en el almacenamiento local del navegador del dispositivo.
+Nunca escribas la clave en los archivos del sitio ni la compartas en el chat.
+
+### 2. Conectar la galería pública con D1
+La galería requiere una base de datos Cloudflare D1:
+1. En Cloudflare, crea una base de datos D1 (por ejemplo, `dania-games`).
+2. Abre su consola SQL y ejecuta el contenido completo de `schema.sql`.
+3. En el proyecto Pages, ve a Settings → Functions → D1 database bindings.
+4. Añade un binding con variable/nombre `DB` y selecciona la base de datos creada.
+5. Guarda y vuelve a desplegar el proyecto.
+
+Si no configuras D1, el estudio y el guardado local siguen disponibles, pero publicar y consultar la galería mostrará un aviso de configuración.
+
+## Cómo se guardan y comparten los juegos
+- **Guardar proyecto** lo conserva en el almacenamiento local del navegador de ese dispositivo. No aparece automáticamente en otros dispositivos.
+- **Publicar para todos** guarda una copia en D1 y genera un enlace público. Cualquier persona con el enlace puede abrirlo desde danIA y jugarlo.
+- La galería pública no tiene cuentas ni perfiles todavía. Los juegos publicados son visibles para cualquiera y no hay controles de autoría/eliminación en esta primera versión.
+- El código de cada juego se ejecuta en un iframe con sandbox. Aun así, publica únicamente proyectos que quieras hacer públicos.
 
 ## Limitaciones actuales
-- La opción Unity genera scripts C# para ejecutar dentro de Unity; todavía no controla Unity Editor ni compila APK/Unity builds automáticamente. Los scripts de escena se descargan y se colocan en `Assets/Editor`.
-- Los juegos 3D web necesitarán código y una biblioteca 3D como Three.js o Babylon.js.
-- No incluye cuentas de usuario, sincronización en nube ni multijugador.
-- El uso de Gemini puede tener cuotas, límites y costes según la cuenta y las condiciones de Google.
+- Esta versión genera juegos web 3D con Three.js; no es Unity ni reemplaza todas las funciones de un motor profesional.
+- La calidad y complejidad dependen de la descripción, el modelo de IA y el rendimiento del dispositivo.
+- No hay exportación APK, cuentas, edición colaborativa ni multijugador en esta fase.
+- La generación con Gemini puede tener límites o costes según tu cuenta y las condiciones de Google.
+- La publicación y la galería necesitan Cloudflare Pages + D1; no funcionarán en un alojamiento estático como GitHub Pages.
 
-
-## Crear con Unity
-La opción **Crear con Unity** necesita Cloudflare Pages Functions y el secreto `GEMINI_API_KEY`. Escribe lo que quieres construir, genera el script C# y descarga el archivo. Para crear una escena desde el editor, coloca el archivo descargado dentro de `Assets/Editor`, abre Unity y ejecuta la opción del menú `Tools/danIA` que crea el script. Esta función genera código: no instala Unity ni sustituye el editor.
+## Desarrollo local
+Puedes abrir la interfaz estática para probar el diseño y el guardado local. Para generar juegos y usar la galería necesitas ejecutar las Pages Functions con sus variables y binding configurados.
