@@ -20,7 +20,7 @@ export async function onRequestPost({ request, env }) {
     const data = await result.json();
     if (!result.ok) return Response.json({ error: data.error?.message || 'Gemini no pudo crear el juego.' }, { status: result.status });
     let html = data.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('').trim() || '';
-    html = html.replace(/^```(?:html)?\\s*/i, '');
+    html = html.replace(/^```(?:html)?\s*/i, '');
     html = html.replace(/\s*```$/, '');
     if (!/^<!doctype html/i.test(html) && !/^<html/i.test(html)) return Response.json({ error: 'La IA no devolvió un documento HTML válido. Inténtalo con más detalles.' }, { status: 502 });
     return Response.json({ html });
