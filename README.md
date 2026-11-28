@@ -8,11 +8,12 @@ danIA Game Studio está evolucionando hacia un estudio de videojuegos 3D para na
 - Guardado local de proyectos 3D en el dispositivo/navegador.
 - Galería pública para descubrir, abrir y jugar proyectos que se publiquen.
 - Enlaces compartibles para que otras personas abran directamente un juego.
-- Los proyectos 3D usan HTML + Three.js. La generación requiere un despliegue con Cloudflare Pages Functions y la variable secreta GEMINI_API_KEY.
+- Los proyectos 3D usan HTML + Three.js. El chat y la generación requieren un despliegue con Cloudflare Pages Functions y la variable secreta GEMINI_API_KEY.
 
 ## Archivos importantes
 - `index.html`, `styles.css`, `app.js`: interfaz y proyectos/editor web.
 - `studio.js`: estudio 3D, guardado local, vista previa y galería.
+- `functions/api/chat.js`: conversación con Gemini y creación de proyectos desde el chat.
 - `functions/api/generate-game.js`: generación de juegos HTML 3D con Gemini.
 - `functions/api/games.js`: API para publicar, listar y abrir juegos públicos.
 - `schema.sql`: estructura de la base de datos D1.
