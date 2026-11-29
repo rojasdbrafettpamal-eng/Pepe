@@ -1,5 +1,27 @@
 const DEFAULT_SYSTEM = `Eres danIA, asistente y programadora de videojuegos 2D y 3D. Habla en español claro. Devuelve exclusivamente JSON válido con las propiedades "reply" y "html".`;
-const json = (data, status = 200) => Response.json(data, { status });
+const ALLOWED_ORIGINS = new Set([
+  'https://rojasdbrafettpamal-eng.github.io',
+  'https://pepe-9hu.pages.dev'
+]);
+function corsHeaders(request) {
+  const origin = request.headers.get('Origin') || '';
+  const headers = new Headers({
+    'Access-Control-Allow-Methods': 'POST, OPTIONS',
+    'Access-Control-Allow-Headers': 'Content-Type',
+    'Access-Control-Max-Age': '86400',
+    'Vary': 'Origin'
+  });
+  if (ALLOWED_ORIGINS.has(origin)) headers.set('Access-Control-Allow-Origin', origin);
+  return headers;
+}
+const json = (data, status = 200, request) => {
+  const headers = corsHeaders(request);
+  headers.set('Content-Type', 'application/json; charset=utf-8');
+  return new Response(JSON.stringify(data), { status, headers });
+};
+export async function onRequestOptions({ request }) {
+  return new Response(null, { status: 204, headers: corsHeaders(request) });
+}
 const timeout = () => AbortSignal.timeout ? AbortSignal.timeout(45000) : undefined;
 
 async function gemini(key, systemInstruction, message) {
@@ -80,7 +102,7 @@ export async function onRequestPost({ request, env }) {
     const systemInstruction = typeof body.systemInstruction === 'string' && body.systemInstruction.trim()
       ? body.systemInstruction.trim().slice(0, 14000)
       : DEFAULT_SYSTEM;
-    if (!message || message.length > 30000) return json({ error: 'El contexto o mensaje es demasiado largo.' }, 400);
+    if (!message || message.length > 30000) return json({ error: 'El contexto o mensaje es demasiado largo.' }, 400, request);
 
     const providers = [
       { id: 'gemini', name: 'Gemini', key: keys.gemini || env.GEMINI_API_KEY, run: key => gemini(key, systemInstruction, message) },
@@ -88,7 +110,7 @@ export async function onRequestPost({ request, env }) {
       { id: 'openrouter', name: 'OpenRouter', key: keys.openrouter || env.OPENROUTER_API_KEY, run: key => compatible('OpenRouter', 'https://openrouter.ai/api/v1/chat/completions', key, 'openrouter/free', systemInstruction, message) }
     ].filter(provider => typeof provider.key === 'string' && provider.key.trim());
 
-    if (!providers.length) return json({ error: 'Configura al menos una clave API en Ajustes o en las variables seguras del servidor.' }, 400);
+    if (!providers.length) return json({ error: 'Configura al menos una clave API en Ajustes o en las variables seguras del servidor.' }, 400, request);
 
     const failures = [];
     for (const provider of providers) {
@@ -100,13 +122,13 @@ export async function onRequestPost({ request, env }) {
         const reply = typeof parsed.reply === 'string' ? parsed.reply.slice(0, 12000) : '¡Vamos a trabajar en tu juego!';
         const html = typeof parsed.html === 'string' && (/^<!doctype html/i.test(parsed.html.trim()) || /^<html/i.test(parsed.html.trim())) ? parsed.html : '';
         if (html.length > 900000) throw new Error('El juego generado es demasiado grande.');
-        return json({ reply, html, provider: provider.name });
+        return json({ reply, html, provider: provider.name }, 200, request);
       } catch (error) {
         failures.push(error?.message || provider.name + ' no disponible');
       }
     }
-    return json({ error: 'Ningún proveedor pudo responder. ' + failures.join(' | ') }, 503);
+    return json({ error: 'Ningún proveedor pudo responder. ' + failures.join(' | ') }, 503, request);
   } catch (error) {
-    return json({ error: 'No se pudo procesar la solicitud: ' + (error?.message || 'error desconocido') }, 500);
+    return json({ error: 'No se pudo procesar la solicitud: ' + (error?.message || 'error desconocido') }, 500, request);
   }
 }
