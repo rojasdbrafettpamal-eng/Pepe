@@ -26,7 +26,80 @@ dialog.addEventListener('click',e=>{if(e.target===dialog)closeDialog();});
 document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
 $('saveCode').addEventListener('click',()=>{if(!currentProject)return;currentProject.code=$('codeEditor').value;currentProject.updated=new Date().toISOString();persist();$('saveCode').textContent='Guardado ✓';setTimeout(()=>$('saveCode').textContent='Guardar',1200);});
 $('runPreview').addEventListener('click',()=>{$('preview').srcdoc=$('codeEditor').value;});
-$('chatForm').addEventListener('submit',async e=>{e.preventDefault();const input=$('chatInput');const message=input.value.trim();if(!message)return;addMessage(message,'user');input.value='';$('chatStatus').textContent='danIA está pensando…';try{const response=await fetch('./api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'No se pudo contactar con el servidor.');addMessage(data.reply||'¡Listo!','assistant');if(data.html){const name=message.slice(0,48)||'Juego creado con danIA';createProject(name,'Juego web 3D',data.html);addMessage('He creado el proyecto y lo abrí en el editor. Ya puedes guardarlo, modificarlo y probarlo.','assistant');} $('chatStatus').textContent='Conectado a Gemini.';}catch(err){addMessage('No pude responder: '+err.message+' La IA necesita que danIA esté publicada con su servidor configurado.','assistant');$('chatStatus').textContent='IA sin conexión';}});
+const settingsDialog = $('settingsDialog');
+const settingsKey = () => { try { return sessionStorage.getItem('dania-gemini-key') || ''; } catch { return ''; } };
+function updateAIStatus(){
+  const ready = !!settingsKey();
+  $('connection').textContent = ready ? 'IA: Gemini configurado' : 'IA: configura tu clave';
+  $('chatStatus').textContent = ready ? 'Gemini está configurado. Escribe o dicta para comenzar.' : 'Abre Ajustes ⚙️ para añadir tu clave API de Gemini.';
+}
+$('openSettings').addEventListener('click',()=>{
+  $('apiKeyInput').value=settingsKey();
+  $('settingsStatus').textContent='';
+  if(typeof settingsDialog.showModal==='function') settingsDialog.showModal(); else settingsDialog.setAttribute('open','');
+});
+function closeSettings(){if(typeof settingsDialog.close==='function')settingsDialog.close();else settingsDialog.removeAttribute('open');}
+$('closeSettings').addEventListener('click',closeSettings);
+settingsDialog.addEventListener('click',e=>{if(e.target===settingsDialog)closeSettings();});
+$('toggleKey').addEventListener('click',()=>{
+  const field=$('apiKeyInput'); const show=field.type==='password';
+  field.type=show?'text':'password'; $('toggleKey').textContent=show?'Ocultar':'Mostrar';
+});
+$('clearSettings').addEventListener('click',()=>{
+  try{sessionStorage.removeItem('dania-gemini-key');}catch{}
+  $('apiKeyInput').value=''; $('settingsStatus').textContent='Clave borrada de esta sesión.'; updateAIStatus();
+});
+$('settingsForm').addEventListener('submit',e=>{
+  e.preventDefault(); const key=$('apiKeyInput').value.trim();
+  if(!key){$('settingsStatus').textContent='Escribe una clave o pulsa «Borrar clave».';return;}
+  try{sessionStorage.setItem('dania-gemini-key',key);}
+  catch{$('settingsStatus').textContent='El navegador no permitió guardar la clave en esta sesión.';return;}
+  $('settingsStatus').textContent='Ajustes guardados en esta sesión.'; updateAIStatus(); closeSettings();
+});
+let speechEnabled=false;
+$('toggleSpeech').addEventListener('click',()=>{
+  speechEnabled=!speechEnabled;
+  $('toggleSpeech').setAttribute('aria-pressed',String(speechEnabled));
+  $('toggleSpeech').textContent=speechEnabled?'🔊 Leer respuestas: activado':'🔊 Leer respuestas: desactivado';
+  if(!speechEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
+});
+function speakReply(text){
+  if(!speechEnabled || !('speechSynthesis' in window))return;
+  window.speechSynthesis.cancel();
+  const utterance=new SpeechSynthesisUtterance(text);
+  utterance.lang='es-ES'; window.speechSynthesis.speak(utterance);
+}
+let recognition=null;
+$('voiceInput').addEventListener('click',()=>{
+  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
+  if(!SpeechRecognition){$('voiceStatus').textContent='Este navegador no admite dictado. Puedes escribir el mensaje.';return;}
+  if(recognition){recognition.stop();recognition=null;$('voiceInput').textContent='🎙️ Dictar';return;}
+  recognition=new SpeechRecognition(); recognition.lang='es-ES'; recognition.interimResults=true; recognition.continuous=false;
+  $('voiceInput').textContent='⏹ Detener'; $('voiceStatus').textContent='Escuchando… habla ahora.';
+  recognition.onresult=event=>{
+    let transcript=''; for(let i=event.resultIndex;i<event.results.length;i++) transcript+=event.results[i][0].transcript;
+    $('chatInput').value=transcript;
+  };
+  recognition.onerror=()=>{$('voiceStatus').textContent='No se pudo usar el micrófono. Revisa el permiso del navegador.';};
+  recognition.onend=()=>{recognition=null;$('voiceInput').textContent='🎙️ Dictar';if($('chatInput').value.trim())$('voiceStatus').textContent='Dictado listo. Pulsa Enviar.';};
+  try{recognition.start();}catch{$('voiceStatus').textContent='No se pudo iniciar el micrófono.';recognition=null;$('voiceInput').textContent='🎙️ Dictar';}
+});
+$('chatForm').addEventListener('submit',async e=>{
+  e.preventDefault(); const input=$('chatInput'); const message=input.value.trim(); if(!message)return;
+  const apiKey=settingsKey();
+  if(!apiKey){$('chatStatus').textContent='Primero abre Ajustes ⚙️ y configura tu clave API de Gemini.';return;}
+  addMessage(message,'user'); input.value=''; $('chatStatus').textContent='danIA está pensando…'; $('sendChat').disabled=true;
+  try{
+    const response=await fetch('./api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,apiKey})});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||'No se pudo contactar con Gemini.');
+    const reply=data.reply||'¡Listo!'; addMessage(reply,'assistant'); speakReply(reply);
+    if(data.html){const name=message.slice(0,48)||'Juego creado con danIA';createProject(name,'Juego web 3D',data.html);addMessage('He creado el proyecto y lo abrí en el editor. Ya puedes guardarlo, modificarlo y probarlo.','assistant');}
+    $('chatStatus').textContent='Conectado a Gemini.';
+  }catch(err){addMessage('No pude responder: '+err.message,'assistant');$('chatStatus').textContent='No se pudo conectar con Gemini. Revisa la clave y vuelve a intentarlo.';}
+  finally{$('sendChat').disabled=false;}
+});
+updateAIStatus();
 function addMessage(text,role){const node=document.createElement('div');node.className='bubble '+role;node.textContent=text;$('messages').append(node);$('messages').scrollTop=$('messages').scrollHeight;}
 renderProjects();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
