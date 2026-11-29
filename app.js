@@ -26,6 +26,30 @@ dialog.addEventListener('click',e=>{if(e.target===dialog)closeDialog();});
 document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
 $('saveCode').addEventListener('click',()=>{if(!currentProject)return;currentProject.code=$('codeEditor').value;currentProject.updated=new Date().toISOString();persist();$('saveCode').textContent='Guardado ✓';setTimeout(()=>$('saveCode').textContent='Guardar',1200);});
 $('runPreview').addEventListener('click',()=>{$('preview').srcdoc=$('codeEditor').value;});
+const AI_RECOVERY_KEY='dania-ai-had-error';
+let daniaHadAIError=false;
+try{daniaHadAIError=sessionStorage.getItem(AI_RECOVERY_KEY)==='1';}catch{}
+async function requestDaniaNotifications(){
+  const status=$('notificationStatus');
+  if(!('Notification' in window)){status.textContent='Este navegador no admite notificaciones.';return;}
+  if(!('serviceWorker' in navigator)){status.textContent='Este navegador no admite notificaciones en segundo plano.';return;}
+  try{
+    const permission=await Notification.requestPermission();
+    status.textContent=permission==='granted'?'Notificaciones activadas. Te avisaré cuando la IA vuelva a responder después de un fallo.':permission==='denied'?'Permiso denegado. Puedes cambiarlo en los ajustes del navegador.':'No se concedió el permiso.';
+    $('enableNotifications').textContent=permission==='granted'?'Notificaciones activadas ✓':'Activar notificaciones';
+  }catch(error){status.textContent='No se pudo activar: '+(error.message||'error del navegador');}
+}
+async function notifyAIRecovered(){
+  if(!daniaHadAIError)return;
+  daniaHadAIError=false;
+  try{sessionStorage.removeItem(AI_RECOVERY_KEY);}catch{}
+  if(!('Notification' in window)||Notification.permission!=='granted'||!('serviceWorker' in navigator))return;
+  try{
+    const registration=await navigator.serviceWorker.ready;
+    await registration.showNotification('danIA: IA restaurada', {body:'La conexión volvió a funcionar. Tu mensaje ya recibió respuesta.',icon:'./icon.svg',tag:'dania-ai-restored'});
+  }catch(error){console.warn('No se pudo mostrar la notificación:',error);}
+}
+$('enableNotifications')?.addEventListener('click',requestDaniaNotifications);
 const settingsDialog = $('settingsDialog');
 const AI_KEY_IDS = { gemini: 'dania-gemini-key', grok: 'dania-grok-key', openrouter: 'dania-openrouter-key' };
 function readAIKeys(){
@@ -184,6 +208,7 @@ $('chatForm').addEventListener('submit',async e=>{
       data=JSON.parse(cleaned);
     }
     const reply=typeof data.reply==='string'&&data.reply.trim()?data.reply:'¡Listo! ¿Qué más hacemos?';
+    await notifyAIRecovered();
     if(window.daniaSwitchedProvider){
       const notice='Gemini no estaba disponible. Continué automáticamente con '+(window.daniaLastProvider||'otro modelo')+' y conservé el contexto de esta conversación.';
       addMessage(notice,'assistant');daniaConversation.push({role:'assistant',text:notice});
@@ -202,6 +227,7 @@ $('chatForm').addEventListener('submit',async e=>{
     saveDaniaConversation();
     $('chatStatus').textContent='Conectado con '+(window.daniaLastProvider||'un proveedor de IA')+'. Memoria guardada.';
   }catch(err){
+    daniaHadAIError=true;try{sessionStorage.setItem(AI_RECOVERY_KEY,'1');}catch{}
     addMessage('No pude enviar el mensaje: '+(err.message||'error desconocido'),'assistant');
     $('chatStatus').textContent='Error: '+(err.message||'No se pudo conectar.');
   }finally{
