@@ -348,3 +348,40 @@ footer{display:none}
 .model-providers .model-dot{width:8px;height:8px;border-radius:50%;background:#68708e}
 .model-providers .provider-ready{color:#2ce4a8;font-size:11px}
 .model-providers .provider-missing{color:#9298bd;font-size:11px}
+
+/* Editor adaptativo: evitar recortes en móvil y dar espacio real a paneles y scripts */
+.editor-view{height:calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom));min-height:0;overflow-y:auto;overflow-x:hidden;display:block}
+.editor-top,.editor-toolbar{position:relative;flex-wrap:wrap;min-height:48px}
+.editor-workspace{height:min(62dvh,650px);min-height:300px;grid-template-columns:minmax(130px,180px) minmax(0,1fr) minmax(150px,205px)}
+.editor-panel{min-height:0;overscroll-behavior:contain}
+.editor-viewport canvas{min-height:0;height:100%}
+.script-tools{margin:10px;scroll-margin-top:8px}
+.script-tools[open]{display:block}
+.script-tools .script-editor{display:grid;gap:10px}
+.script-tools textarea{width:100%;min-height:190px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace;font-size:13px;line-height:1.5}
+#codeEditor{width:100%;min-height:220px;font-family:ui-monospace,SFMono-Regular,Consolas,monospace}
+@media(max-width:760px){
+ body.in-game-editor .topbar,body.in-game-editor .sidebar,body.in-game-editor footer{display:none}
+ body.in-game-editor .layout{display:block;min-height:0;padding:0}
+ body.in-game-editor .content{padding:0;max-width:none}
+ .editor-view{height:100dvh;max-height:100dvh;padding-bottom:env(safe-area-inset-bottom)!important}
+ .editor-top{gap:6px;padding:7px;position:sticky;top:0;z-index:4}
+ .editor-top>div{min-width:80px}
+ .editor-top button,.editor-toolbar button{min-height:38px;padding:6px 9px;font-size:12px}
+ .editor-toolbar{position:sticky;top:48px;z-index:3;gap:6px;padding:6px}
+ .editor-toolbar span{display:none}
+ .editor-workspace{height:auto;min-height:0;grid-template-columns:100px minmax(0,1fr);grid-template-rows:minmax(270px,48dvh) auto}
+ .editor-panel:first-child{grid-column:1;grid-row:1;padding:7px}
+ .editor-viewport{grid-column:2;grid-row:1;min-height:270px}
+ .editor-viewport canvas{height:100%;min-height:270px}
+ .editor-workspace .inspector{grid-column:1/-1;grid-row:2;max-height:none;min-height:130px;border:0;border-top:1px solid var(--line);display:block}
+ .inspector-fields input{width:33%;min-width:0}
+ .code-tools{margin:8px}
+ .script-tools textarea{min-height:170px}
+}
+@media(min-width:761px){
+ .editor-view{overflow-y:auto}
+ .editor-workspace{height:min(68dvh,720px)}
+}
+body.in-game-editor .editor-view{touch-action:pan-y}
+body.in-game-editor .editor-viewport canvas{touch-action:none}
