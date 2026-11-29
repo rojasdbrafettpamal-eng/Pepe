@@ -69,28 +69,9 @@ async function requestGemini(key,systemInstruction,prompt,jsonMode){
   }
   throw lastError||new Error('Gemini no está disponible.');
 }
-async function requestOpenAICompatible(provider,url,key,model,systemInstruction,prompt){
-  let response;
-  try{
-    response=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
-      body:JSON.stringify({model,messages:[{role:'system',content:systemInstruction},{role:'user',content:prompt}],temperature:0.45,max_tokens:12000,response_format:{type:'json_object'}}),
-      signal:AbortSignal.timeout?AbortSignal.timeout(40000):undefined});
-  }catch(error){throw new Error(provider+': no se pudo conectar. '+(error.message||''));}
-  const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw providerError(provider,response.status,data.error?.message||data.message||'Solicitud rechazada.');
-  const content=data.choices?.[0]?.message?.content;
-  if(typeof content==='string'&&content.trim())return content.trim();
-  throw new Error(provider+': la respuesta llegó vacía.');
-}
 window.DaniaAI = async function(systemInstruction,prompt,jsonMode=false,onProviderChange=()=>{}){
   const keys=readAIKeys();
-  const available=[
-    ...(keys.gemini?[{id:'gemini',name:'Gemini',run:()=>requestGemini(keys.gemini,systemInstruction,prompt,jsonMode)}]:[]),
-    ...(keys.groq?[{id:'groq',name:'Groq',run:()=>requestOpenAICompatible('Groq','https://api.groq.com/openai/v1/chat/completions',keys.groq,'llama-3.3-70b-versatile',systemInstruction,prompt)}]:[]),
-    ...(keys.openrouter?[{id:'openrouter',name:'OpenRouter',run:()=>requestOpenAICompatible('OpenRouter','https://openrouter.ai/api/v1/chat/completions',keys.openrouter,'openrouter/free',systemInstruction,prompt)}]:[])
-  ];
-  if(!available.length)throw new Error('Configura al menos una clave API en Ajustes.');
-  // Si el sitio está desplegado en Cloudflare Pages, utiliza primero el proxy del servidor.
+  // En Cloudflare Pages, el proxy privado gestiona Gemini, Groq y OpenRouter.
   try{
     const serverResponse=await fetch(new URL('./api/chat',location.href),{
       method:'POST',headers:{'Content-Type':'application/json'},
@@ -106,23 +87,20 @@ window.DaniaAI = async function(systemInstruction,prompt,jsonMode=false,onProvid
     if(serverResponse.status!==404&&serverResponse.status!==405){
       throw new Error(serverData?.error||'El servidor de danIA respondió con HTTP '+serverResponse.status+'.');
     }
-  }catch(error){console.info('El proxy de danIA no está disponible en este alojamiento; se probarán conexiones directas.');}
-  const failures=[];
-  for(let i=0;i<available.length;i++){
-    const provider=available[i];
-    onProviderChange(provider.name,i>0);
-    try{
-      const result=await provider.run();
-      window.daniaLastProvider=provider.name;
-      return result;
-    }catch(error){
-      failures.push(error.message||provider.name+' no disponible');
-      console.warn('danIA: proveedor no disponible:',provider.id,error);
-    }
+  }catch(error){
+    if(error instanceof Error&&!/Failed to fetch|NetworkError|Load failed|404|405/i.test(error.message))throw error;
   }
-  throw new Error('Ningún proveedor pudo responder. '+failures.join(' | '));
+  // GitHub Pages no ejecuta funciones de servidor: solo mantenemos la conexión Gemini existente.
+  if(keys.groq||keys.openrouter){
+    throw new Error('Las claves de Groq y OpenRouter están guardadas, pero el cambio automático necesita publicar el servidor de danIA en Cloudflare Pages. GitHub Pages no ejecuta /api/chat.');
+  }
+  if(!keys.gemini)throw new Error('Configura una clave Gemini o publica el servidor de danIA en Cloudflare Pages para usar Groq y OpenRouter.');
+  onProviderChange('Gemini',false);
+  const raw=await requestGemini(keys.gemini,systemInstruction,prompt,jsonMode);
+  window.daniaLastProvider='Gemini';
+  return raw;
 };
-window.DaniaGemini=window.DaniaAI;
+
 function updateAIStatus(){
   const keys=readAIKeys();
   const active=Object.entries(keys).filter(([,value])=>!!value).map(([name])=>name);
