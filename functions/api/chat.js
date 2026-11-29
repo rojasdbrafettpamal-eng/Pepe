@@ -27,6 +27,31 @@ async function gemini(key, systemInstruction, message) {
   throw new Error(lastError);
 }
 
+async function grok(key, systemInstruction, message) {
+  const response = await fetch('https://api.x.ai/v1/responses', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+    body: JSON.stringify({
+      model: 'grok-4.7',
+      input: [
+        { role: 'system', content: systemInstruction },
+        { role: 'user', content: message }
+      ],
+      max_output_tokens: 12000,
+      temperature: 0.45,
+      store: false
+    }),
+    signal: timeout()
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error('Grok HTTP ' + response.status + ': ' + (data.error?.message || data.message || 'solicitud rechazada'));
+  const text = (data.output || []).flatMap(item => item.content || [])
+    .filter(part => part.type === 'output_text' && typeof part.text === 'string')
+    .map(part => part.text).join('').trim();
+  if (!text) throw new Error('Grok devolvió una respuesta vacía.');
+  return text;
+}
+
 async function compatible(provider, endpoint, key, model, systemInstruction, message) {
   const response = await fetch(endpoint, {
     method: 'POST',
@@ -59,7 +84,7 @@ export async function onRequestPost({ request, env }) {
 
     const providers = [
       { id: 'gemini', name: 'Gemini', key: keys.gemini || env.GEMINI_API_KEY, run: key => gemini(key, systemInstruction, message) },
-      { id: 'grok', name: 'Grok', key: keys.grok || env.XAI_API_KEY, run: key => compatible('Grok', 'https://api.x.ai/v1/chat/completions', key, 'grok-4.7', systemInstruction, message) },
+      { id: 'grok', name: 'Grok', key: keys.grok || env.XAI_API_KEY, run: key => grok(key, systemInstruction, message) },
       { id: 'openrouter', name: 'OpenRouter', key: keys.openrouter || env.OPENROUTER_API_KEY, run: key => compatible('OpenRouter', 'https://openrouter.ai/api/v1/chat/completions', key, 'openrouter/free', systemInstruction, message) }
     ].filter(provider => typeof provider.key === 'string' && provider.key.trim());
 
