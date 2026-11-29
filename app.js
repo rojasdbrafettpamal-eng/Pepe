@@ -20,7 +20,7 @@ function openDialog(){try{if(!dialog.open){if(typeof dialog.showModal==='functio
 function closeDialog(){if(typeof dialog.close==='function')dialog.close();else dialog.removeAttribute('open');}
 function createProject(name,type,code=starterHTML){const p={id:globalThis.crypto?.randomUUID?.()||String(Date.now()),name,type,code,updated:new Date().toISOString()};projects.unshift(p);persist();renderProjects();openProject(p.id);}
 function openProject(id){currentProject=projects.find(p=>p.id===id);if(!currentProject)return;$('editorTitle').textContent=currentProject.name;$('codeEditor').value=currentProject.code||starterHTML;showView('editor');if(window.DaniaEditor)window.DaniaEditor.open(currentProject, p=>{p.updated=new Date().toISOString();persist();renderProjects();});}
-$('newProject').addEventListener('click',openDialog);$('newProjectTop').addEventListener('click',openDialog);$('closeDialog').addEventListener('click',closeDialog);$('cancelDialog').addEventListener('click',closeDialog);
+$('newProject').addEventListener('click',openDialog);$('dockNewProject').addEventListener('click',openDialog);$('newProjectTop').addEventListener('click',openDialog);$('closeDialog').addEventListener('click',closeDialog);$('cancelDialog').addEventListener('click',closeDialog);
 $('projectForm').addEventListener('submit',e=>{e.preventDefault();const name=$('projectName').value.trim();if(!name){$('projectName').focus();return;}const type=$('projectType').value;closeDialog();$('projectName').value='';createProject(name,type);});
 dialog.addEventListener('click',e=>{if(e.target===dialog)closeDialog();});
 document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>showView(b.dataset.view)));
