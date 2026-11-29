@@ -59,7 +59,7 @@ export async function onRequestPost({ request, env }) {
 
     const providers = [
       { id: 'gemini', name: 'Gemini', key: keys.gemini || env.GEMINI_API_KEY, run: key => gemini(key, systemInstruction, message) },
-      { id: 'groq', name: 'Groq', key: keys.groq || env.GROQ_API_KEY, run: key => compatible('Groq', 'https://api.groq.com/openai/v1/chat/completions', key, 'llama-3.3-70b-versatile', systemInstruction, message) },
+      { id: 'grok', name: 'Grok', key: keys.grok || env.XAI_API_KEY, run: key => compatible('Grok', 'https://api.x.ai/v1/chat/completions', key, 'grok-4.7', systemInstruction, message) },
       { id: 'openrouter', name: 'OpenRouter', key: keys.openrouter || env.OPENROUTER_API_KEY, run: key => compatible('OpenRouter', 'https://openrouter.ai/api/v1/chat/completions', key, 'openrouter/free', systemInstruction, message) }
     ].filter(provider => typeof provider.key === 'string' && provider.key.trim());
 
