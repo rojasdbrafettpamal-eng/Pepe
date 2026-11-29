@@ -1,77 +1,87 @@
-const DEFAULT_SYSTEM = `Eres danIA, un asistente amable y experto en desarrollo de videojuegos 2D y 3D para danIA Game Studio. Habla en español claro. Ayuda a planificar, explicar y mejorar juegos. Devuelve exclusivamente JSON válido con "reply" y "html".`;
+const DEFAULT_SYSTEM = `Eres danIA, asistente y programadora de videojuegos 2D y 3D. Habla en español claro. Devuelve exclusivamente JSON válido con las propiedades "reply" y "html".`;
+const json = (data, status = 200) => Response.json(data, { status });
+const timeout = () => AbortSignal.timeout ? AbortSignal.timeout(45000) : undefined;
+
+async function gemini(key, systemInstruction, message) {
+  let lastError = 'Gemini no pudo responder.';
+  for (const model of ['gemini-3.8-flash', 'gemini-3.5-flash-lite']) {
+    const response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+      body: JSON.stringify({
+        systemInstruction: { parts: [{ text: systemInstruction }] },
+        contents: [{ role: 'user', parts: [{ text: message }] }],
+        generationConfig: { temperature: 0.45, maxOutputTokens: 12000, responseMimeType: 'application/json' }
+      }),
+      signal: timeout()
+    });
+    const data = await response.json().catch(() => ({}));
+    if (response.ok) {
+      const text = data.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('').trim();
+      if (text) return text;
+      throw new Error('Gemini devolvió una respuesta vacía.');
+    }
+    lastError = 'Gemini HTTP ' + response.status + ': ' + (data.error?.message || 'solicitud rechazada');
+    if (![429, 500, 502, 503, 504].includes(response.status)) break;
+  }
+  throw new Error(lastError);
+}
+
+async function compatible(provider, endpoint, key, model, systemInstruction, message) {
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + key },
+    body: JSON.stringify({
+      model,
+      messages: [{ role: 'system', content: systemInstruction }, { role: 'user', content: message }],
+      temperature: 0.45,
+      max_tokens: 12000,
+      response_format: { type: 'json_object' }
+    }),
+    signal: timeout()
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(provider + ' HTTP ' + response.status + ': ' + (data.error?.message || data.message || 'solicitud rechazada'));
+  const text = data.choices?.[0]?.message?.content;
+  if (typeof text !== 'string' || !text.trim()) throw new Error(provider + ' devolvió una respuesta vacía.');
+  return text.trim();
+}
 
 export async function onRequestPost({ request, env }) {
   try {
     const body = await request.json();
     const message = typeof body.message === 'string' ? body.message.trim() : '';
-    const userKey = typeof body.apiKey === 'string' ? body.apiKey.trim() : '';
-    const apiKey = userKey || env.GEMINI_API_KEY;
+    const keys = body.keys && typeof body.keys === 'object' ? body.keys : {};
     const systemInstruction = typeof body.systemInstruction === 'string' && body.systemInstruction.trim()
       ? body.systemInstruction.trim().slice(0, 14000)
       : DEFAULT_SYSTEM;
+    if (!message || message.length > 30000) return json({ error: 'El contexto o mensaje es demasiado largo.' }, 400);
 
-    if (!apiKey || apiKey.length > 512) return Response.json({ error: 'Configura una clave API válida de Gemini en Ajustes.' }, { status: 400 });
-    if (!message || message.length > 14000) return Response.json({ error: 'El mensaje o contexto es demasiado largo.' }, { status: 400 });
+    const providers = [
+      { id: 'gemini', name: 'Gemini', key: keys.gemini || env.GEMINI_API_KEY, run: key => gemini(key, systemInstruction, message) },
+      { id: 'groq', name: 'Groq', key: keys.groq || env.GROQ_API_KEY, run: key => compatible('Groq', 'https://api.groq.com/openai/v1/chat/completions', key, 'llama-3.3-70b-versatile', systemInstruction, message) },
+      { id: 'openrouter', name: 'OpenRouter', key: keys.openrouter || env.OPENROUTER_API_KEY, run: key => compatible('OpenRouter', 'https://openrouter.ai/api/v1/chat/completions', key, 'openrouter/free', systemInstruction, message) }
+    ].filter(provider => typeof provider.key === 'string' && provider.key.trim());
 
-    const primaryModel = env.GEMINI_MODEL || 'gemini-3.8-flash';
-    const models = [...new Set([primaryModel, 'gemini-3.5-flash-lite'])];
-    let lastStatus = 503;
-    let lastMessage = 'Gemini no pudo responder.';
-    let data = {};
+    if (!providers.length) return json({ error: 'Configura al menos una clave API en Ajustes o en las variables seguras del servidor.' }, 400);
 
-    for (const model of models) {
-      for (let attempt = 0; attempt < 2; attempt++) {
-        let result;
-        try {
-          result = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-            body: JSON.stringify({
-              systemInstruction: { parts: [{ text: systemInstruction }] },
-              contents: [{ role: 'user', parts: [{ text: message }] }],
-              generationConfig: { temperature: 0.45, maxOutputTokens: 12000, responseMimeType: 'application/json' }
-            }),
-            signal: AbortSignal.timeout(45000)
-          });
-        } catch (error) {
-          if (error?.name === 'TimeoutError') {
-            lastStatus = 504;
-            lastMessage = 'Gemini tardó demasiado en responder (45 segundos).';
-            break;
-          }
-          throw error;
-        }
-
-        data = await result.json().catch(() => ({}));
-        if (result.ok) {
-          const raw = data.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('').trim() || '';
-          let parsed;
-          try { parsed = JSON.parse(raw); }
-          catch { return Response.json({ error: 'La IA respondió, pero el formato no era válido. Inténtalo otra vez.' }, { status: 502 }); }
-
-          const reply = typeof parsed.reply === 'string' ? parsed.reply.slice(0, 12000) : '¡Vamos a trabajar en tu juego!';
-          const html = typeof parsed.html === 'string' && (/^<!doctype html/i.test(parsed.html.trim()) || /^<html/i.test(parsed.html.trim())) ? parsed.html : '';
-          if (html.length > 900000) return Response.json({ error: 'El juego generado es demasiado grande. Pide una versión más sencilla.' }, { status: 502 });
-          return Response.json({ reply, html });
-        }
-
-        lastStatus = result.status;
-        lastMessage = data.error?.message || 'Gemini no pudo responder.';
-        const retryable = [429, 500, 502, 503, 504].includes(result.status);
-        if (!retryable) return Response.json({ error: lastMessage }, { status: result.status });
-        if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 1200));
+    const failures = [];
+    for (const provider of providers) {
+      try {
+        const raw = await provider.run(provider.key.trim());
+        let parsed;
+        try { parsed = JSON.parse(raw.replace(/^```(?:json)?\s*/i, '').replace(/\s*```$/, '')); }
+        catch { throw new Error(provider.name + ' respondió, pero el formato JSON no era válido.'); }
+        const reply = typeof parsed.reply === 'string' ? parsed.reply.slice(0, 12000) : '¡Vamos a trabajar en tu juego!';
+        const html = typeof parsed.html === 'string' && (/^<!doctype html/i.test(parsed.html.trim()) || /^<html/i.test(parsed.html.trim())) ? parsed.html : '';
+        if (html.length > 900000) throw new Error('El juego generado es demasiado grande.');
+        return json({ reply, html, provider: provider.name });
+      } catch (error) {
+        failures.push(error?.message || provider.name + ' no disponible');
       }
     }
-
-    const friendly = lastStatus === 429
-      ? 'Gemini alcanzó temporalmente su límite de solicitudes. Espera un poco y vuelve a intentarlo.'
-      : lastStatus === 503
-        ? 'Gemini está temporalmente saturado. Se probaron dos modelos y reintentos; inténtalo de nuevo en un momento.'
-        : lastStatus === 504
-          ? lastMessage
-          : 'Gemini no pudo responder. Código HTTP: ' + lastStatus + '. ' + lastMessage;
-    return Response.json({ error: friendly }, { status: lastStatus });
+    return json({ error: 'Ningún proveedor pudo responder. ' + failures.join(' | ') }, 503);
   } catch (error) {
-    return Response.json({ error: 'No se pudo procesar el mensaje: ' + (error?.message || 'error desconocido') }, { status: 500 });
+    return json({ error: 'No se pudo procesar la solicitud: ' + (error?.message || 'error desconocido') }, 500);
   }
 }
