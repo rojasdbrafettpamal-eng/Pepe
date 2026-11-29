@@ -81,7 +81,9 @@ window.DaniaAI = async function(systemInstruction,prompt,jsonMode=false,onProvid
     const serverData=await serverResponse.json().catch(()=>null);
     if(serverResponse.ok&&serverData&&typeof serverData.reply==='string'){
       window.daniaLastProvider=serverData.provider||'Servidor danIA';
-      onProviderChange(window.daniaLastProvider,false);
+      const firstConfigured=['gemini','groq','openrouter'].find(id=>!!keys[id]);
+      window.daniaSwitchedProvider=!!(firstConfigured&&window.daniaLastProvider.toLowerCase()!==firstConfigured.toLowerCase());
+      onProviderChange(window.daniaLastProvider,window.daniaSwitchedProvider);
       return JSON.stringify(serverData);
     }
     if(serverResponse.status!==404&&serverResponse.status!==405){
@@ -182,6 +184,10 @@ $('chatForm').addEventListener('submit',async e=>{
       data=JSON.parse(cleaned);
     }
     const reply=typeof data.reply==='string'&&data.reply.trim()?data.reply:'¡Listo! ¿Qué más hacemos?';
+    if(window.daniaSwitchedProvider){
+      const notice='Gemini no estaba disponible. Continué automáticamente con '+(window.daniaLastProvider||'otro modelo')+' y conservé el contexto de esta conversación.';
+      addMessage(notice,'assistant');daniaConversation.push({role:'assistant',text:notice});
+    }
     addMessage(reply,'assistant');
     daniaConversation.push({role:'assistant',text:reply});
     if(data.html){
