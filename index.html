@@ -2,14 +2,13 @@
 <html lang="es">
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-  <meta name="theme-color" content="#101827"><meta name="description" content="danIA Game Studio: crea y organiza proyectos de videojuegos.">
-  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=8">
+  <meta name="theme-color" content="#e9e8f5"><meta name="description" content="danIA Game Studio: crea y organiza proyectos de videojuegos.">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=9">
   <title>danIA Game Studio</title>
 </head>
 <body>
   <header class="topbar"><a class="brand" href="#"><img src="icon.svg" alt="" width="34" height="34"><span>danIA <small>GAME STUDIO</small></span></a><div class="top-actions"><span id="connection" class="status">IA: configura tu clave</span><button id="openSettings" class="settings-button" type="button" aria-label="Abrir ajustes" title="Ajustes">⚙️</button><button id="newProjectTop" class="primary">＋ Nuevo proyecto</button></div></header>
   <main class="layout">
-    <aside class="sidebar"><h2>Estudio</h2><button class="nav active" data-view="projects">▦ Proyectos</button><button class="nav" data-view="editor">⌘ Editor</button><button class="nav" data-view="assistant">✦ Asistente IA</button><button class="nav" data-view="studio">▣ Estudio 3D</button><button class="nav" data-view="gallery">🌐 Galería</button><div class="side-note"><b>Nota</b><p>Tus proyectos se guardan en este dispositivo. Para conversar con danIA y generar juegos, hay que activar el servidor seguro.</p></div></aside>
     <section class="content">
       <section id="projectsView" class="view"><div class="heading"><div><p class="eyebrow">TU ESPACIO DE CREACIÓN</p><h1>Mis proyectos</h1><p class="muted">Crea un proyecto y empieza a construir tu juego.</p></div><button id="newProject" class="primary">＋ Crear proyecto</button></div><div id="projectList" class="project-grid"></div></section>
       <section id="editorView" class="view hidden editor-view">
@@ -64,8 +63,16 @@
       <p id="settingsStatus" class="muted small" aria-live="polite"></p>
     </form>
   </dialog>
+  <nav class="bottom-dock" aria-label="Navegación principal">
+    <button class="dock-item nav active" data-view="projects" type="button"><span>▦</span><small>Proyectos</small></button>
+    <button class="dock-item dock-create" id="dockNewProject" type="button"><span>＋</span><small>Crear</small></button>
+    <button class="dock-item nav" data-view="editor" type="button"><span>⌘</span><small>Editor</small></button>
+    <button class="dock-item nav" data-view="assistant" type="button"><span>✦</span><small>Guía IA</small></button>
+    <button class="dock-item nav" data-view="studio" type="button"><span>▣</span><small>Estudio 3D</small></button>
+    <button class="dock-item nav" data-view="gallery" type="button"><span>🌐</span><small>Galería</small></button>
+  </nav>
   <footer>danIA Game Studio · Estudio web 3D</footer>
-  <script src="app.js?v=11" defer></script>
+  <script src="app.js?v=12" defer></script>
   <script src="editor.js?v=2" defer></script>
   <script src="studio.js?v=3" defer></script>
 </body>
