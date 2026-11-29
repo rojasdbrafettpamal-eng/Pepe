@@ -41,10 +41,10 @@
     if (!request) { showStatus('Describe el juego 3D que quieres crear.'); prompt.focus(); return; }
     generate.disabled = true; showStatus('danIA está construyendo tu juego 3D…');
     try {
-      const response = await fetch('./api/generate-game', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ prompt: request }) });
-      const data = await response.json().catch(() => ({}));
-      if (!response.ok) throw new Error(data.error || 'No se pudo generar el juego.');
-      code.value = data.html || '';
+      const gameSystem = `Eres el motor de creación de danIA Game Studio. Genera un videojuego 3D COMPLETO en un único documento HTML ejecutable en navegador móvil y escritorio. Usa Three.js desde https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js. Devuelve ÚNICAMENTE el HTML completo, empezando por <!doctype html>, sin Markdown ni explicaciones. Debe incluir escena 3D, cámara, luces, materiales, geometría, bucle de animación, resize, controles táctiles en pantalla y teclado, objetivo claro y HUD. No uses recursos locales ni APIs secretas. Usa primitivas y materiales procedurales si no hay assets. Optimiza para Android, evita cargar archivos enormes y añade mensajes visibles si WebGL no está disponible. El código debe ser seguro: no intentes acceder al documento padre, cookies, almacenamiento externo, red salvo la biblioteca Three.js, ni abrir ventanas. No incluyas contenido violento gráfico ni instrucciones peligrosas. El juego debe iniciar al abrir la página.`;
+      let html = await window.DaniaGemini(gameSystem, request, false);
+      html = html.replace(/^\`\`\`(?:html)?\\s*/i, '').replace(/\\s*\`\`\`$/, '');
+      code.value = html;
       if (!code.value.trim()) throw new Error('La IA no devolvió el juego.');
       if (!title.value.trim()) title.value = request.slice(0, 48);
       runCode(); showStatus('¡Juego creado! Pruébalo, edita el código o guárdalo como proyecto.');
