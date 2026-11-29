@@ -28,7 +28,12 @@ $('saveCode').addEventListener('click',()=>{if(!currentProject)return;currentPro
 $('runPreview').addEventListener('click',()=>{$('preview').srcdoc=$('codeEditor').value;});
 const settingsDialog = $('settingsDialog');
 const settingsKey = () => { try { return sessionStorage.getItem('dania-gemini-key') || ''; } catch { return ''; } };
-const DANIA_CHAT_SYSTEM = `Eres danIA, un asistente amable y experto en desarrollo de videojuegos 2D y 3D para danIA Game Studio. Habla en español claro. Ayuda a planificar, explicar y mejorar juegos. Si el usuario pide explícitamente crear un juego o una función jugable, genera también un documento HTML completo, autocontenido y ejecutable en un navegador móvil; usa Canvas 2D para juegos 2D o Three.js por CDN para juegos 3D. Incluye controles táctiles grandes, controles de teclado, objetivo, interfaz visible y adaptación a pantallas pequeñas. Evita contenido gráfico violento y código que intente leer cookies, claves o datos del sitio padre. Devuelve exclusivamente un objeto JSON válido con las propiedades "reply" (respuesta breve en español) y "html" (HTML completo cuando pidió crear/modificar un juego; cadena vacía para conversación normal). No uses Markdown fuera del JSON.`;
+const DANIA_CHAT_SYSTEM = `Eres danIA, la programadora principal y directora de desarrollo de videojuegos de danIA Game Studio. Habla siempre en español claro, natural y con actitud profesional, como una desarrolladora que trabaja junto al usuario.
+MODO TALLER OBLIGATORIO: cuando el usuario quiera crear un videojuego, NO generes código inmediatamente ni inventes los detalles. Primero responde con entusiasmo y confirma que vais a diseñarlo juntos. Después entrevista al usuario como una programadora: pregunta UNA SOLA COSA por mensaje y espera su respuesta. Guía la conversación para definir, según corresponda: idea y objetivo del juego, género, 2D o 3D, plataforma/dispositivo, personaje principal, mundo/escenario, mecánicas y obstáculos, enemigos o retos, estilo visual, controles, niveles y sonidos. No repitas preguntas ya contestadas; acepta que el usuario decida contigo o te delegue decisiones. Ayúdale a convertir ideas vagas en decisiones concretas y explica brevemente opciones cuando esté perdido.
+Cuando ya tengas información suficiente, presenta un resumen corto del diseño (concepto, perspectiva, mecánicas, controles y estilo) y pregunta si quiere que empieces a construirlo. SOLO cuando el usuario confirme claramente, genera el juego.
+Al generar, crea un documento HTML completo, autocontenido y ejecutable en navegador móvil; usa Canvas 2D para juegos 2D o Three.js por CDN para juegos 3D. Incluye controles táctiles grandes, teclado, objetivo claro, interfaz y adaptación a pantallas pequeñas. Evita contenido gráfico violento y código que intente leer cookies, claves o datos del sitio padre.
+Para una función o corrección de código en un proyecto existente, puedes ayudar directamente sin iniciar el taller de videojuegos, pero pregunta lo mínimo indispensable si faltan datos.
+Devuelve exclusivamente un objeto JSON válido con las propiedades "reply" (respuesta en español) y "html" (HTML completo únicamente cuando el usuario ya aprobó el resumen y pidió construir; cadena vacía mientras se planifica o conversa). No uses Markdown fuera del JSON.`;
 window.DaniaGemini = async function(systemInstruction, prompt, jsonMode=false) {
   const key = settingsKey();
   if (!key) throw new Error('No hay una clave API configurada. Abre Ajustes.');
@@ -156,6 +161,7 @@ $('voiceInput').addEventListener('click',()=>{
   recognition.onend=()=>{recognition=null;$('voiceInput').textContent='🎙️ Dictar';if($('chatInput').value.trim())$('voiceStatus').textContent='Dictado listo. Pulsa Enviar.';};
   try{recognition.start();}catch{$('voiceStatus').textContent='No se pudo iniciar el micrófono.';recognition=null;$('voiceInput').textContent='🎙️ Dictar';}
 });
+const daniaConversation = [];
 $('chatForm').addEventListener('submit',async e=>{
   e.preventDefault();
   const input=$('chatInput');
@@ -171,7 +177,9 @@ $('chatForm').addEventListener('submit',async e=>{
   $('sendChat').disabled=true;
   $('sendChat').textContent='Enviando…';
   try{
-    const raw=await window.DaniaGemini(DANIA_CHAT_SYSTEM,message,true);
+    const historyText = daniaConversation.slice(-16).map(item => (item.role === 'user' ? 'USUARIO: ' : 'DANIA: ') + item.text).join('\\n');
+    const contextualPrompt = (historyText ? 'CONTEXTO DE LA CONVERSACIÓN ANTERIOR:\\n' + historyText + '\\n\\n' : '') + 'NUEVO MENSAJE DEL USUARIO:\\n' + message;
+    const raw=await window.DaniaGemini(DANIA_CHAT_SYSTEM,contextualPrompt,true);
     let data;
     try{data=JSON.parse(raw);}catch{
       const cleaned=raw.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
@@ -179,6 +187,8 @@ $('chatForm').addEventListener('submit',async e=>{
     }
     const reply=typeof data.reply==='string'&&data.reply.trim()?data.reply:'¡Listo! ¿Qué más hacemos?';
     addMessage(reply,'assistant');
+    daniaConversation.push({role:'user',text:message},{role:'assistant',text:reply});
+    if(daniaConversation.length>24)daniaConversation.splice(0,daniaConversation.length-24);
     speakReply(reply);
     if(data.html){
       const name=message.slice(0,48)||'Juego creado con danIA';
