@@ -194,7 +194,7 @@ $('chatForm').addEventListener('submit',async e=>{
   $('sendChat').disabled=true;$('sendChat').textContent='Enviando…';
   try{
     const historyText=daniaConversation.slice(-30).map(item=>(item.role==='user'?'USUARIO: ':'DANIA: ')+item.text).join('\\n');
-    const contextualPrompt='MEMORIA COMPARTIDA DE LA CONVERSACIÓN (continúa el trabajo anterior; no empieces desde cero):\\n'+historyText+'\\n\\nResponde al último mensaje del usuario manteniendo las decisiones y el contexto anteriores.';
+    const contextualPrompt=('MEMORIA COMPARTIDA DE LA CONVERSACIÓN (continúa el trabajo anterior; no empieces desde cero):\\n'+historyText+'\\n\\nResponde al último mensaje del usuario manteniendo las decisiones y el contexto anteriores.').slice(-26000);
     const raw=await window.DaniaAI(DANIA_CHAT_SYSTEM,contextualPrompt,true,(provider,switched)=>{
       $('chatStatus').textContent=switched?'El proveedor anterior no está disponible. Recuperando la conversación con '+provider+'…':'Conectando con '+provider+'…';
     });
