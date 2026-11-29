@@ -73,7 +73,7 @@ window.DaniaAI = async function(systemInstruction,prompt,jsonMode=false,onProvid
   const keys=readAIKeys();
   // En Cloudflare Pages, el proxy privado gestiona Gemini, Grok y OpenRouter.
   try{
-    const serverResponse=await fetch(new URL('/api/chat',location.origin),{
+    const serverResponse=await fetch('https://pepe-9hu.pages.dev/api/chat',{
       method:'POST',headers:{'Content-Type':'application/json'},
       body:JSON.stringify({message:prompt,keys,systemInstruction}),
       signal:AbortSignal.timeout?AbortSignal.timeout(50000):undefined
@@ -92,13 +92,9 @@ window.DaniaAI = async function(systemInstruction,prompt,jsonMode=false,onProvid
   }catch(error){
     if(error instanceof Error&&!/Failed to fetch|NetworkError|Load failed|404|405/i.test(error.message))throw error;
   }
-  // GitHub Pages no ejecuta funciones de servidor: solo mantenemos la conexión Gemini existente.
+  // El servidor de IA está en Cloudflare Pages y también atiende a la aplicación instalada desde GitHub Pages.
   if(keys.grok||keys.openrouter){
-    const host=location.hostname;
-     if(host.endsWith('github.io')){
-       throw new Error('Estás usando la versión de GitHub Pages ('+host+'), que no puede ejecutar el servidor /api/chat. Aunque las claves estén guardadas, abre la dirección que termina en .pages.dev de tu proyecto Cloudflare Pages. Si todavía no aparece esa dirección, falta terminar la publicación.');
-     }
-     throw new Error('No se encontró el servidor /api/chat en '+host+'. Comprueba que Cloudflare Pages esté desplegado desde la rama main y que el directorio de salida sea . (raíz del repositorio), donde está functions/api/chat.js. Después abre la dirección .pages.dev, no la de github.io.');
+    throw new Error('No se pudo conectar con el servidor de danIA en Cloudflare Pages. Comprueba que el despliegue esté actualizado y que las claves estén configuradas en el proyecto Pages.');
   }
   if(!keys.gemini)throw new Error('Configura una clave Gemini o publica el servidor de danIA en Cloudflare Pages para usar Grok y OpenRouter.');
   onProviderChange('Gemini',false);
