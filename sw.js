@@ -1,4 +1,4 @@
-const CACHE='dania-studio-v21';
+const CACHE='dania-studio-v22';
 self.addEventListener('install',event=>{
   event.waitUntil(self.skipWaiting());
 });
