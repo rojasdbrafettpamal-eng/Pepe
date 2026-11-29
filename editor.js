@@ -19,10 +19,40 @@
   function draw(){if(!project)return;const r=canvas.getBoundingClientRect(),w=r.width||600,h=r.height||400;if(project.type==='Juego web 2D')draw2D(w,h);else draw3D(w,h);}
   function renderTree(){const host=$('sceneObjects');host.replaceChildren();project.scene.objects.forEach(o=>{const b=document.createElement('button');b.className='scene-object'+(selected===o.id?' selected':'');b.textContent='◈ '+o.name;b.addEventListener('click',()=>select(o.id));host.append(b)});if(!project.scene.objects.length){host.textContent='Escena vacía';}}
   function select(id){selected=id;const o=project.scene.objects.find(x=>x.id===id);$('objectInspector').classList.toggle('hidden',!o);$('noSelection').classList.toggle('hidden',!!o);if(o){$('objectName').value=o.name;$('objectX').value=o.x??0;$('objectY').value=o.y??0;$('objectZ').value=o.z??0;$('objectWidth').value=o.w??1;$('objectHeight').value=o.h??1;}renderTree();draw();}
-  function add(type){const n=project.scene.objects.length+1,o={id:'obj-'+Date.now(),name:type[0].toUpperCase()+type.slice(1)+' '+n,type,x:project.type==='Juego web 2D'?80+n*18:n%4,y:project.type==='Juego web 2D'?90+n*18:0,z:0,w:project.type==='Juego web 2D'?42:1,h:project.type==='Juego web 2D'?42:1,d:1};project.scene.objects.push(o);select(o.id);}
-  function save(){onSave(project);$('editorSaveState').textContent='Guardado ✓';}
-  function open(p,callback){project=p;onSave=callback||(()=>{});ensureScene();selected=project.scene.objects[0]?.id||null;$('editorProjectName').textContent=project.name;$('editorMode').textContent=project.type==='Juego web 2D'?'2D':'3D';$('add2DTools').classList.toggle('hidden',project.type!=='Juego web 2D');$('add3DTools').classList.toggle('hidden',project.type==='Juego web 2D');renderTree();select(selected);resize();document.body.classList.add('in-game-editor');setTimeout(()=>{try{screen.orientation?.lock?.('landscape').catch(()=>{});}catch{}resize()},100);}
-  function close(){document.body.classList.remove('in-game-editor');try{screen.orientation?.unlock?.()}catch{}}
+  function add(type){if(!project){alert('Primero crea o abre un proyecto desde Proyectos.');return;}const n=project.scene.objects.length+1,o={id:'obj-'+Date.now(),name:type[0].toUpperCase()+type.slice(1)+' '+n,type,x:project.type==='Juego web 2D'?80+n*18:n%4,y:project.type==='Juego web 2D'?90+n*18:0,z:0,w:project.type==='Juego web 2D'?42:1,h:project.type==='Juego web 2D'?42:1,d:1};project.scene.objects.push(o);select(o.id);}
+
+  let dragObject=null,dragStart=null;
+  function canvasPoint(event){const r=canvas.getBoundingClientRect();return {x:event.clientX-r.left,y:event.clientY-r.top};}
+  function hitTest(point){
+    const list=[...project.scene.objects].reverse();
+    for(const o of list){
+      if(project.type==='Juego web 2D'){
+        const x=Number(o.x)||0,y=Number(o.y)||0,w=Number(o.w)||40,h=Number(o.h)||40;
+        if(point.x>=x-8&&point.x<=x+w+8&&point.y>=y-18&&point.y<=y+h+8)return o;
+      }else{
+        const r=canvas.getBoundingClientRect(),s=Math.min(r.width,r.height)*.16,cx=r.width/2,cy=r.height*.63;
+        const x=cx+(Number(o.x)||0)*s*.7-(Number(o.z)||0)*s*.35,y=cy-(Number(o.y)||0)*s*.7+(Number(o.z)||0)*s*.18,size=s*(Number(o.w)||1)*.55;
+        if(Math.abs(point.x-x)<=size*.75&&Math.abs(point.y-(y-size*.1))<=size)return o;
+      }
+    }
+    return null;
+  }
+  canvas.addEventListener('pointerdown',event=>{
+    if(!project||playing)return;const point=canvasPoint(event),o=hitTest(point);if(!o){select(null);return;}
+    select(o.id);dragObject=o;dragStart={point,x:Number(o.x)||0,y:Number(o.y)||0};canvas.setPointerCapture?.(event.pointerId);event.preventDefault();
+  });
+  canvas.addEventListener('pointermove',event=>{
+    if(!dragObject||!dragStart||!project)return;const point=canvasPoint(event),dx=point.x-dragStart.point.x,dy=point.y-dragStart.point.y;
+    if(project.type==='Juego web 2D'){dragObject.x=Math.round(dragStart.x+dx);dragObject.y=Math.round(dragStart.y+dy);}
+    else{const scale=Math.min(canvas.clientWidth,canvas.clientHeight)*.16||1;dragObject.x=Number((dragStart.x+dx/(scale*.7)).toFixed(1));dragObject.y=Number((dragStart.y-dy/(scale*.7)).toFixed(1));}
+    select(dragObject.id);event.preventDefault();
+  });
+  const stopDrag=()=>{if(dragObject){save();dragObject=null;dragStart=null;}};
+  canvas.addEventListener('pointerup',stopDrag);canvas.addEventListener('pointercancel',stopDrag);canvas.addEventListener('lostpointercapture',stopDrag);
+
+  function save(){if(!project)return;onSave(project);$('editorSaveState').textContent='Guardado ✓';}
+  function open(p,callback){if(!p)return;project=p;onSave=callback||(()=>{});ensureScene();selected=project.scene.objects[0]?.id||null;$('editorProjectName').textContent=project.name;$('editorMode').textContent=project.type==='Juego web 2D'?'2D':'3D';$('add2DTools').classList.toggle('hidden',project.type!=='Juego web 2D');$('add3DTools').classList.toggle('hidden',project.type==='Juego web 2D');renderTree();select(selected);resize();document.body.classList.add('in-game-editor');const view=$('editorView');view.classList.add('editor-landscape-fallback');setTimeout(async()=>{try{if(!document.fullscreenElement&&view.requestFullscreen)await view.requestFullscreen();}catch{}try{if(screen.orientation&&screen.orientation.lock)await screen.orientation.lock('landscape');}catch{}resize()},120);}
+  function close(){document.body.classList.remove('in-game-editor');$('editorView').classList.remove('editor-landscape-fallback');try{if(screen.orientation&&screen.orientation.unlock)screen.orientation.unlock()}catch{}try{if(document.fullscreenElement)document.exitFullscreen()}catch{}}
   $('addPlayer').addEventListener('click',()=>add(project.type==='Juego web 2D'?'player':'cube'));
   $('addPlatform').addEventListener('click',()=>add('platform'));$('addEnemy').addEventListener('click',()=>add('enemy'));$('addCoin').addEventListener('click',()=>add('coin'));
   $('addCube').addEventListener('click',()=>add('cube'));$('addTree').addEventListener('click',()=>add('tree'));$('addLight').addEventListener('click',()=>add('light'));
