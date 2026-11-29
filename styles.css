@@ -333,3 +333,18 @@ footer{display:none}
  #assistantView .messages{max-height:42vh}
  #assistantView .composer{gap:7px;padding:7px 8px 7px 14px}
 }
+
+/* Multi-provider AI settings */
+.settings-dialog{width:min(94vw,560px);max-height:90dvh;overflow:auto}
+.settings-dialog .provider-setting{padding:12px 0;border-top:1px solid #34316d}
+.settings-dialog .provider-setting label{display:block;margin:0 0 8px;font-weight:700;color:#f2edff}
+.settings-dialog .provider-setting small{display:block;color:#a7a8cb;margin-top:6px;font-size:12px}
+.settings-dialog .key-row{display:flex;gap:8px;align-items:center}
+.settings-dialog .key-row input{flex:1;min-width:0}
+.settings-dialog .key-row button{flex:0 0 auto}
+.settings-dialog .dialog-actions{display:flex;gap:10px;justify-content:space-between;margin-top:18px}
+.model-providers{display:grid;gap:8px}
+.model-providers .model-choice{display:grid;grid-template-columns:10px 1fr auto;align-items:center;gap:9px;margin:0;padding:8px 0;border-bottom:1px solid #252b5b}
+.model-providers .model-dot{width:8px;height:8px;border-radius:50%;background:#68708e}
+.model-providers .provider-ready{color:#2ce4a8;font-size:11px}
+.model-providers .provider-missing{color:#9298bd;font-size:11px}
