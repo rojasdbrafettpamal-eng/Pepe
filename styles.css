@@ -95,3 +95,21 @@ textarea{line-height:1.55}
  .composer-actions button{width:100%;min-width:0}
  .voice-row{align-items:flex-start}
 }
+
+
+/* Correcciones de interacción móvil y orientación del editor */
+#projectDialog{z-index:1000;max-height:90dvh;overflow:auto;overscroll-behavior:contain}
+#projectDialog[open]{display:block;position:fixed;inset:0;margin:auto}
+#projectDialog form{width:100%}
+#newProject,#newProjectTop,#emptyCreate{position:relative;z-index:6;touch-action:manipulation}
+body.in-game-editor{overflow:hidden}
+body.in-game-editor .editor-view{touch-action:pan-x pan-y}
+body.in-game-editor .editor-viewport canvas{touch-action:none;user-select:none;-webkit-user-select:none}
+@media(max-width:850px) and (orientation:portrait){
+ body.in-game-editor .editor-view.editor-landscape-fallback{position:fixed;z-index:999;top:0;left:100vw;width:100dvh;height:100vw;min-height:0;max-height:100vw;overflow:hidden;transform:rotate(90deg);transform-origin:top left}
+ body.in-game-editor .editor-landscape-fallback .editor-workspace{grid-template-columns:132px minmax(0,1fr) 145px;grid-template-rows:minmax(0,1fr);height:calc(100% - 100px);min-height:0}
+ body.in-game-editor .editor-landscape-fallback .editor-panel:first-child{grid-column:auto;grid-row:auto}
+ body.in-game-editor .editor-landscape-fallback .editor-viewport{grid-column:auto;grid-row:auto}
+ body.in-game-editor .editor-landscape-fallback .inspector{grid-column:auto;grid-row:auto;max-height:none;border-top:0;border-left:1px solid var(--line)}
+ body.in-game-editor .editor-landscape-fallback .editor-viewport canvas{height:100%;min-height:0}
+}
