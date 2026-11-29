@@ -133,34 +133,7 @@ $('settingsForm').addEventListener('submit',e=>{
   catch{$('settingsStatus').textContent='El navegador no permitió guardar la clave en esta sesión.';return;}
   $('settingsStatus').textContent='Ajustes guardados en esta sesión.'; updateAIStatus(); closeSettings();
 });
-let speechEnabled=false;
-$('toggleSpeech').addEventListener('click',()=>{
-  speechEnabled=!speechEnabled;
-  $('toggleSpeech').setAttribute('aria-pressed',String(speechEnabled));
-  $('toggleSpeech').textContent=speechEnabled?'🔊 Leer respuestas: activado':'🔊 Leer respuestas: desactivado';
-  if(!speechEnabled && 'speechSynthesis' in window) window.speechSynthesis.cancel();
-});
-function speakReply(text){
-  if(!speechEnabled || !('speechSynthesis' in window))return;
-  window.speechSynthesis.cancel();
-  const utterance=new SpeechSynthesisUtterance(text);
-  utterance.lang='es-ES'; window.speechSynthesis.speak(utterance);
-}
-let recognition=null;
-$('voiceInput').addEventListener('click',()=>{
-  const SpeechRecognition=window.SpeechRecognition||window.webkitSpeechRecognition;
-  if(!SpeechRecognition){$('voiceStatus').textContent='Este navegador no admite dictado. Puedes escribir el mensaje.';return;}
-  if(recognition){recognition.stop();recognition=null;$('voiceInput').textContent='🎙️ Dictar';return;}
-  recognition=new SpeechRecognition(); recognition.lang='es-ES'; recognition.interimResults=true; recognition.continuous=false;
-  $('voiceInput').textContent='⏹ Detener'; $('voiceStatus').textContent='Escuchando… habla ahora.';
-  recognition.onresult=event=>{
-    let transcript=''; for(let i=event.resultIndex;i<event.results.length;i++) transcript+=event.results[i][0].transcript;
-    $('chatInput').value=transcript;
-  };
-  recognition.onerror=()=>{$('voiceStatus').textContent='No se pudo usar el micrófono. Revisa el permiso del navegador.';};
-  recognition.onend=()=>{recognition=null;$('voiceInput').textContent='🎙️ Dictar';if($('chatInput').value.trim())$('voiceStatus').textContent='Dictado listo. Pulsa Enviar.';};
-  try{recognition.start();}catch{$('voiceStatus').textContent='No se pudo iniciar el micrófono.';recognition=null;$('voiceInput').textContent='🎙️ Dictar';}
-});
+function speakReply(text){};
 const daniaConversation = [];
 $('chatForm').addEventListener('submit',async e=>{
   e.preventDefault();
@@ -189,7 +162,6 @@ $('chatForm').addEventListener('submit',async e=>{
     addMessage(reply,'assistant');
     daniaConversation.push({role:'user',text:message},{role:'assistant',text:reply});
     if(daniaConversation.length>24)daniaConversation.splice(0,daniaConversation.length-24);
-    speakReply(reply);
     if(data.html){
       const name=message.slice(0,48)||'Juego creado con danIA';
       createProject(name,'Juego web 3D',data.html);
