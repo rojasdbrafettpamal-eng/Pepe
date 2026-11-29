@@ -183,7 +183,8 @@ $('chatForm').addEventListener('submit',async e=>{
     }
     $('chatStatus').textContent='Conectado con Gemini.';
   }catch(err){
-    if(!input.value.trim())input.value=message;
+    // No restaurar el texto en el cuadro: el mensaje enviado ya queda visible en el historial.
+    input.value='';
     addMessage('No pude enviar el mensaje: '+(err.message||'error desconocido'),'assistant');
     $('chatStatus').textContent='Error: '+(err.message||'No se pudo conectar.');
   }finally{
