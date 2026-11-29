@@ -45,8 +45,8 @@ window.DaniaGemini = async function(systemInstruction, prompt, jsonMode=false) {
     const serverResponse = await fetch(apiUrl, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ message: prompt, apiKey: key }),
-      signal: AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined
+      body: JSON.stringify({ message: prompt, apiKey: key, systemInstruction }),
+      signal: AbortSignal.timeout ? AbortSignal.timeout(50000) : undefined
     });
     const serverData = await serverResponse.json().catch(() => null);
     if (serverResponse.ok && serverData && typeof serverData.reply === 'string') {
@@ -56,7 +56,7 @@ window.DaniaGemini = async function(systemInstruction, prompt, jsonMode=false) {
       throw new Error(serverData?.error || 'El servidor de danIA respondió con HTTP ' + serverResponse.status + '.');
     }
   } catch (error) {
-    if (error?.name === 'TimeoutError') throw new Error('El servidor de danIA tardó demasiado. Inténtalo otra vez.');
+    if (error?.name === 'TimeoutError') throw new Error('El servidor de danIA tardó más de 50 segundos. Puede estar ocupado; inténtalo de nuevo.');
     if (error instanceof Error && !/Failed to fetch|NetworkError|Load failed/i.test(error.message)) throw error;
     // Si el alojamiento estático no tiene /api/chat, continúa con la llamada directa.
   }
@@ -78,24 +78,24 @@ window.DaniaGemini = async function(systemInstruction, prompt, jsonMode=false) {
             contents: [{ role: 'user', parts: [{ text: prompt }] }],
             generationConfig
           }),
-          signal: AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined
+          signal: AbortSignal.timeout ? AbortSignal.timeout(50000) : undefined
         });
       } catch (error) {
-        if (error && error.name === 'TimeoutError') throw new Error('Gemini tardó demasiado en responder. Inténtalo otra vez.');
+        if (error && error.name === 'TimeoutError') throw new Error('Gemini tardó más de 50 segundos en responder. Puede estar ocupado; inténtalo de nuevo.');
         throw new Error('No se pudo conectar con Gemini. Comprueba Internet y vuelve a intentarlo. Detalle: ' + (error.message || 'fallo de red'));
       }
       data = await response.json().catch(() => ({}));
       if (response.ok) break;
-      if (response.status !== 503) {
+      if (![429, 500, 502, 503, 504].includes(response.status)) {
         const detail = data.error && data.error.message ? data.error.message : 'Error HTTP ' + response.status;
         throw new Error('Google Gemini (' + response.status + '): ' + detail);
       }
-      if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 1800));
+      if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 1200));
     }
     if (response.ok) break;
   }
   if (!response.ok) {
-    throw new Error('Gemini está saturado en sus dos modelos disponibles (503). La aplicación ya intentó cambiar de modelo automáticamente. Inténtalo más tarde.');
+    throw new Error('Gemini no pudo responder después de probar dos modelos y reintentar. Código HTTP: ' + response.status + '. Inténtalo de nuevo en un momento.');
   }
   const result = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
     ? data.candidates[0].content.parts.map(part => part.text || '').join('').trim() : '';
