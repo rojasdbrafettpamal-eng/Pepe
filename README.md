@@ -28,7 +28,7 @@ En Cloudflare Pages, abre Settings → Variables and Secrets y añade:
 - Nombre: `GEMINI_API_KEY`
 - Valor: tu clave privada de Gemini
 
-Opcional: configura `GEMINI_MODEL`. Si no existe, se usa `gemini-2.5-flash`.
+Opcional: configura `GEMINI_MODEL`. Si no existe, se usa `gemini-3.8-flash`.
 
 Nunca escribas la clave en los archivos del sitio ni la compartas en el chat.
 
