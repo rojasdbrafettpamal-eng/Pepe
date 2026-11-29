@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#e9e8f5"><meta name="description" content="danIA Game Studio: crea y organiza proyectos de videojuegos.">
-  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=9">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=10">
   <title>danIA Game Studio</title>
 </head>
 <body>
@@ -45,11 +45,20 @@
   <dialog id="projectDialog">
     <form id="projectForm" method="dialog">
       <div class="dialog-head"><div><p class="eyebrow">NUEVO ESPACIO</p><h2>Crear proyecto</h2></div><button type="button" id="closeDialog" class="icon-button" aria-label="Cerrar">✕</button></div>
-      <label for="projectName">Nombre del proyecto</label>
-      <input id="projectName" maxlength="60" placeholder="Mi primer juego" required>
+      <p class="project-step step-purple">01 · NOMBRE DEL JUEGO</p>
+      <label for="projectName">¿Cómo se llamará tu juego?</label>
+      <input id="projectName" maxlength="60" placeholder="Mi increíble juego" required>
+      <p class="project-step step-green">02 · DESCRIPCIÓN</p>
+      <label for="projectDescription">¿De qué trata tu juego?</label>
+      <textarea id="projectDescription" maxlength="240" rows="2" placeholder="Describe brevemente tu idea…"></textarea>
+      <p class="project-step step-violet">03 · ORIENTACIÓN DE PANTALLA</p>
+      <div class="orientation-choice">
+        <label class="orientation-option"><input type="radio" name="projectOrientation" value="portrait"><span class="orientation-icon">▯</span><b>Vertical</b><small>Teléfono</small></label>
+        <label class="orientation-option selected"><input type="radio" name="projectOrientation" value="landscape" checked><span class="orientation-icon">▱</span><b>Horizontal</b><small>Tableta / juego</small></label>
+      </div>
       <label for="projectType">Tipo de proyecto</label>
-      <select id="projectType"><option value="Juego web 3D">Juego web 3D</option><option value="Juego web 2D">Juego web 2D</option><option value="Otro">Otro</option></select>
-      <div class="dialog-actions"><button type="button" id="cancelDialog">Cancelar</button><button type="submit" class="primary">Crear proyecto</button></div>
+      <select id="projectType"><option value="Juego web 2D">Juego 2D</option><option value="Juego web 3D">Juego 3D</option><option value="Otro">Otro</option></select>
+      <div class="dialog-actions"><button type="button" id="cancelDialog">Cancelar</button><button type="submit" class="primary create-project-submit">✦ Crear proyecto</button></div>
     </form>
   </dialog>
   <dialog id="settingsDialog" class="settings-dialog">
@@ -72,7 +81,7 @@
     <button class="dock-item nav" data-view="gallery" type="button"><span>🌐</span><small>Galería</small></button>
   </nav>
   <footer>danIA Game Studio · Estudio web 3D</footer>
-  <script src="app.js?v=12" defer></script>
+  <script src="app.js?v=13" defer></script>
   <script src="editor.js?v=2" defer></script>
   <script src="studio.js?v=3" defer></script>
 </body>
