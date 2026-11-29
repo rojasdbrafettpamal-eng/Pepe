@@ -2,15 +2,17 @@ const SYSTEM = `Eres danIA, un asistente amable y experto en desarrollo de video
 
 export async function onRequestPost({ request, env }) {
   try {
-    if (!env.GEMINI_API_KEY) return Response.json({ error: 'Falta configurar la clave privada GEMINI_API_KEY en el servidor de Cloudflare Pages.' }, { status: 503 });
     const body = await request.json();
     const message = typeof body.message === 'string' ? body.message.trim() : '';
+    const userKey = typeof body.apiKey === 'string' ? body.apiKey.trim() : '';
+    const apiKey = userKey || env.GEMINI_API_KEY;
+    if (!apiKey || apiKey.length > 512) return Response.json({ error: 'Configura una clave API válida de Gemini en Ajustes.' }, { status: 400 });
     if (!message || message.length > 8000) return Response.json({ error: 'Escribe un mensaje de hasta 8000 caracteres.' }, { status: 400 });
     const model = env.GEMINI_MODEL || 'gemini-2.5-flash';
     const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
     const result = await fetch(endpoint, {
       method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': env.GEMINI_API_KEY },
+      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
       body: JSON.stringify({
         systemInstruction: { parts: [{ text: SYSTEM }] },
         contents: [{ role: 'user', parts: [{ text: message }] }],
