@@ -1,59 +1,69 @@
 # danIA Game Studio
 
-danIA Game Studio está evolucionando hacia un estudio de videojuegos 3D para navegador. No requiere instalar Unity ni exportar APK para crear y jugar proyectos.
+danIA Game Studio es un estudio de videojuegos para navegador. Permite diseñar juegos, generar proyectos HTML, probarlos y guardarlos localmente.
 
-## Funciones de esta versión
-- Estudio 3D: describe un juego y Gemini genera un documento HTML con Three.js para ejecutarlo en el navegador.
-- Vista previa dentro de la aplicación, con iframe aislado.
-- Guardado local de proyectos 3D en el dispositivo/navegador.
-- Galería pública para descubrir, abrir y jugar proyectos que se publiquen.
-- Enlaces compartibles para que otras personas abran directamente un juego.
-- Los proyectos 3D usan HTML + Three.js. El chat y la generación requieren un despliegue con Cloudflare Pages Functions y la variable secreta GEMINI_API_KEY.
+## Funciones
+- Taller conversacional para definir un videojuego antes de generar código.
+- Editor y vista previa de juegos web 2D/3D.
+- Guardado local de proyectos.
+- Galería pública y enlaces compartibles (requiere Cloudflare Pages + D1).
+- Memoria de conversación local: conserva los últimos 40 mensajes en el navegador.
+- Administrador de proveedores IA con cambio automático y contexto compartido.
+
+## Proveedores de IA
+El servidor prueba los proveedores en este orden:
+1. Google Gemini.
+2. Grok de xAI (modelo `grok-4.7`).
+3. OpenRouter (enrutador `openrouter/free`).
+
+Si un proveedor falla, alcanza su cuota o devuelve un error temporal, se intenta el siguiente. La conversación y las instrucciones de danIA se envían con cada cambio para que el siguiente modelo continúe el mismo trabajo. Las cuotas y precios dependen de cada proveedor; el cambio automático no garantiza uso ilimitado ni gratuito.
+
+Las claves pueden configurarse en Ajustes de danIA. En esa modalidad se guardan solo en `sessionStorage` de la pestaña y se envían por HTTPS a la función del servidor para atender la solicitud; no se escriben en los archivos del repositorio. Para una configuración más segura y permanente, se recomienda guardarlas como Secrets en Cloudflare y dejar vacíos los campos del navegador.
 
 ## Archivos importantes
-- `index.html`, `styles.css`, `app.js`: interfaz y proyectos/editor web.
-- `studio.js`: estudio 3D, guardado local, vista previa y galería.
-- `functions/api/chat.js`: conversación con Gemini y creación de proyectos desde el chat.
-- `functions/api/generate-game.js`: generación de juegos HTML 3D con Gemini.
-- `functions/api/games.js`: API para publicar, listar y abrir juegos públicos.
+- `index.html`, `styles.css`, `app.js`: interfaz, ajustes, chat, memoria y selección de proveedor.
+- `studio.js`: taller 3D, guardado local, vista previa y galería.
+- `functions/api/chat.js`: proxy de servidor, cambio automático entre proveedores y validación de respuestas.
+- `functions/api/generate-game.js`: generación de juegos.
+- `functions/api/games.js`: API de publicación y galería.
 - `schema.sql`: estructura de la base de datos D1.
-- `sw.js`: actualización/caché de la PWA.
+- `sw.js`: caché de la PWA.
 
-## Configuración del servidor (necesaria para IA y galería)
-GitHub Pages solo sirve archivos estáticos; no ejecuta las funciones de servidor. Para activar todas las funciones, despliega el repositorio con **Cloudflare Pages** conectado a GitHub.
+## Despliegue necesario: Cloudflare Pages
+GitHub Pages sirve archivos estáticos y **no ejecuta** la carpeta `functions/`. Para usar Grok y OpenRouter con el cambio automático, el repositorio debe desplegarse en Cloudflare Pages.
 
-### 1. Configurar Gemini
-En Cloudflare Pages, abre Settings → Variables and Secrets y añade:
-- Tipo: Secret
-- Nombre: `GEMINI_API_KEY`
-- Valor: tu clave privada de Gemini
+1. En Cloudflare, abre **Workers & Pages** y crea una aplicación Pages conectada a Git.
+2. Autoriza GitHub y selecciona el repositorio `rojasdbrafettpamal-eng/Pepe`.
+3. Configura:
+   - Production branch: `main`
+   - Build command: dejar vacío
+   - Build output directory: `.`
+   - Root directory: dejar vacío
+4. Inicia el despliegue. Cloudflare Pages reconocerá automáticamente `functions/api/chat.js` como la ruta `/api/chat`.
+5. Para que los cambios de GitHub se publiquen automáticamente, deja habilitados los despliegues de la rama `main`.
 
-Opcional: configura `GEMINI_MODEL`. Si no existe, se usa `gemini-3.8-flash`.
+La guía oficial de integración Git está en https://developers.cloudflare.com/pages/configuration/git-integration/ y la de Pages Functions en https://developers.cloudflare.com/pages/functions/.
 
-Nunca escribas la clave en los archivos del sitio ni la compartas en el chat.
+## Secrets de Cloudflare (recomendado)
+En el proyecto Pages, abre **Settings → Variables and Secrets → Add** y añade cada clave como tipo **Secret**:
+- `GEMINI_API_KEY` — clave de Google AI Studio.
+- `XAI_API_KEY` — clave de la API de xAI/Grok (no es la contraseña de la aplicación Grok).
+- `OPENROUTER_API_KEY` — clave de OpenRouter.
 
-### 2. Conectar la galería pública con D1
-La galería requiere una base de datos Cloudflare D1:
-1. En Cloudflare, crea una base de datos D1 (por ejemplo, `dania-games`).
-2. Abre su consola SQL y ejecuta el contenido completo de `schema.sql`.
-3. En el proyecto Pages, ve a Settings → Functions → D1 database bindings.
-4. Añade un binding con variable/nombre `DB` y selecciona la base de datos creada.
-5. Guarda y vuelve a desplegar el proyecto.
+Guarda los Secrets y vuelve a desplegar para que estén disponibles en la función. No pongas valores de claves en GitHub, capturas ni mensajes de chat. Las claves de API pueden generar cargos según el proveedor, el modelo y el uso; revisa las condiciones y límites de cada cuenta con un adulto responsable antes de habilitar facturación.
 
-Si no configuras D1, el estudio y el guardado local siguen disponibles, pero publicar y consultar la galería mostrará un aviso de configuración.
+## Configuración de Gemini en GitHub Pages
+Si todavía se abre desde GitHub Pages, solo puede funcionar la conexión directa de Gemini. Grok y OpenRouter requieren la función del servidor en Cloudflare Pages; no se debe intentar llamar a esos proveedores desde el navegador.
 
-## Cómo se guardan y comparten los juegos
-- **Guardar proyecto** lo conserva en el almacenamiento local del navegador de ese dispositivo. No aparece automáticamente en otros dispositivos.
-- **Publicar para todos** guarda una copia en D1 y genera un enlace público. Cualquier persona con el enlace puede abrirlo desde danIA y jugarlo.
-- La galería pública no tiene cuentas ni perfiles todavía. Los juegos publicados son visibles para cualquiera y no hay controles de autoría/eliminación en esta primera versión.
-- El código de cada juego se ejecuta en un iframe con sandbox. Aun así, publica únicamente proyectos que quieras hacer públicos.
+## Galería pública con D1
+1. Crea una base de datos Cloudflare D1 (por ejemplo, `dania-games`).
+2. Ejecuta el contenido de `schema.sql` en la consola SQL.
+3. En Pages, abre **Settings → Functions → D1 database bindings**.
+4. Añade un binding llamado `DB` y selecciona la base de datos.
+5. Vuelve a desplegar.
 
-## Limitaciones actuales
-- Esta versión genera juegos web 3D con Three.js; no es Unity ni reemplaza todas las funciones de un motor profesional.
-- La calidad y complejidad dependen de la descripción, el modelo de IA y el rendimiento del dispositivo.
-- No hay exportación APK, cuentas, edición colaborativa ni multijugador en esta fase.
-- La generación con Gemini puede tener límites o costes según tu cuenta y las condiciones de Google.
-- La publicación y la galería necesitan Cloudflare Pages + D1; no funcionarán en un alojamiento estático como GitHub Pages.
-
-## Desarrollo local
-Puedes abrir la interfaz estática para probar el diseño y el guardado local. Para generar juegos y usar la galería necesitas ejecutar las Pages Functions con sus variables y binding configurados.
+## Limitaciones
+- La generación de juegos depende del proveedor de IA, su disponibilidad, cuotas y posibles costes.
+- Guardar localmente no sincroniza automáticamente entre dispositivos.
+- La galería pública requiere D1 y no tiene todavía cuentas de usuario ni moderación avanzada.
+- Esta versión genera juegos web; no es Unity y no exporta APK.
