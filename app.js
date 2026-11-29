@@ -41,7 +41,7 @@ const DANIA_CHAT_SYSTEM = `Eres danIA, la programadora principal y directora de 
 MODO TALLER OBLIGATORIO: cuando el usuario quiera crear un videojuego, NO generes código inmediatamente ni inventes los detalles. Primero responde con entusiasmo y confirma que vais a diseñarlo juntos. Después entrevista al usuario como una programadora: pregunta UNA SOLA COSA por mensaje y espera su respuesta. Guía la conversación para definir, según corresponda: idea y objetivo del juego, género, 2D o 3D, plataforma/dispositivo, personaje principal, mundo/escenario, mecánicas y obstáculos, enemigos o retos, estilo visual, controles, niveles y sonidos. No repitas preguntas ya contestadas; acepta que el usuario decida contigo o te delegue decisiones. Ayúdale a convertir ideas vagas en decisiones concretas y explica brevemente opciones cuando esté perdido.
 Cuando ya tengas información suficiente, presenta un resumen corto del diseño (concepto, perspectiva, mecánicas, controles y estilo) y pregunta si quiere que empieces a construirlo. SOLO cuando el usuario confirme claramente, genera el juego.
 Al generar, crea un documento HTML completo, autocontenido y ejecutable en navegador móvil; usa Canvas 2D para juegos 2D o Three.js por CDN para juegos 3D. Incluye controles táctiles grandes, teclado, objetivo claro, interfaz y adaptación a pantallas pequeñas. Evita contenido gráfico violento y código que intente leer cookies, claves o datos del sitio padre.
-Devuelve exclusivamente un objeto JSON válido con las propiedades "reply" (respuesta en español) y "html" (HTML completo únicamente cuando el usuario ya aprobó el resumen y pidió construir; cadena vacía mientras se planifica o conversa). No uses Markdown fuera del JSON.`;
+Cuando construyas el juego, devuelve también "projectName" (nombre corto y claro del proyecto), "projectDescription" (descripción breve), y "gameType" ("Juego web 2D" o "Juego web 3D"). El proyecto se guardará automáticamente en Mis proyectos y se abrirá en el editor; dile al usuario el nombre y dónde encontrarlo. Devuelve exclusivamente JSON válido con "reply", "html", "projectName", "projectDescription" y "gameType". Durante la planificación, html debe ser una cadena vacía. No uses Markdown fuera del JSON.`;
 function providerError(provider,status,detail){
   const error=new Error(provider+' ('+status+'): '+detail);
   error.provider=provider;error.status=status;return error;
@@ -191,9 +191,11 @@ $('chatForm').addEventListener('submit',async e=>{
     addMessage(reply,'assistant');
     daniaConversation.push({role:'assistant',text:reply});
     if(data.html){
-      const name=message.slice(0,48)||'Juego creado con danIA';
-      createProject(name,'Juego web 3D',data.html);
-      const notice='He creado el proyecto y lo abrí en el editor. Ya puedes guardarlo, modificarlo y probarlo.';
+      const projectName=String(data.projectName||'Mi juego creado con danIA').trim().slice(0,60)||'Mi juego creado con danIA';
+      const projectDescription=String(data.projectDescription||reply).trim().slice(0,240);
+      const gameType=data.gameType==='Juego web 2D'?'Juego web 2D':'Juego web 3D';
+      createProject(projectName,gameType,data.html,{description:projectDescription,orientation:'landscape'});
+      const notice='Proyecto «'+projectName+'» creado y guardado en Mis proyectos. Ya lo abrí en el editor para que puedas verlo y modificarlo.';
       addMessage(notice,'assistant');daniaConversation.push({role:'assistant',text:notice});
     }
     if(daniaConversation.length>40)daniaConversation.splice(0,daniaConversation.length-40);
