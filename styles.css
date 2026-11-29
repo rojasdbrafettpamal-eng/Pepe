@@ -229,3 +229,27 @@ body.in-game-editor .layout{min-height:0}
 
 /* La acción de crear proyecto vive en la barra inferior */
 #newProject,#newProjectTop,#emptyCreate{display:none!important}
+
+
+/* Create-project screen inspired by the supplied Max2D reference */
+#projectDialog{width:min(94vw,520px);max-height:90dvh;overflow:auto;background:radial-gradient(ellipse at 90% 0%,#302064 0,transparent 42%),#090b1b;border:1px solid #7654ff;border-radius:24px;padding:clamp(18px,4vw,28px);box-shadow:0 0 0 1px #5e3dff55,0 18px 70px #000c,0 0 32px #603aff44}
+#projectDialog::backdrop{background:#03020bd9;backdrop-filter:blur(5px)}
+#projectDialog .dialog-head h2{font-size:clamp(25px,6vw,32px);color:#fff;text-shadow:0 0 18px #8e5dff}
+#projectDialog .eyebrow{color:#c29bff}
+#projectDialog label{color:#f3edff;font-size:14px;margin:8px 0}
+#projectDialog input:not([type=radio]),#projectDialog select,#projectDialog textarea{background:#090d1e;border:1px solid #51417c;border-radius:14px;padding:14px;color:#fff;min-height:50px}
+#projectDialog input:focus,#projectDialog textarea:focus,#projectDialog select:focus{outline:2px solid #986bff;border-color:#986bff}
+#projectDialog textarea{min-height:78px;resize:vertical}
+.project-step{font-size:11px;font-weight:900;letter-spacing:1px;margin:20px 0 5px;padding:8px 12px;border-radius:20px;color:#111!important;width:max-content;max-width:100%}
+.step-purple{background:linear-gradient(90deg,#ffd83d,#ffb72b)}.step-green{background:linear-gradient(90deg,#9dff43,#5bdc26)}.step-violet{background:linear-gradient(90deg,#c18cff,#7c42ff);color:white!important}
+.orientation-choice{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:10px 0 16px}
+.orientation-option{position:relative;display:flex!important;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:112px;padding:12px!important;margin:0!important;border:1px solid #49415f;border-radius:17px;background:#080c1b;cursor:pointer;text-align:center}
+.orientation-option input{position:absolute;opacity:0;pointer-events:none}
+.orientation-option:has(input:checked){border:2px solid #a77aff;background:linear-gradient(145deg,#29155d,#100d29);box-shadow:0 0 18px #854cff88}
+.orientation-icon{font-size:35px;line-height:1;color:#bba7e9}.orientation-option:has(input:checked) .orientation-icon{color:#b27aff;text-shadow:0 0 14px #a16aff}
+.orientation-option b{font-size:14px}.orientation-option small{font-size:11px;color:#a9a2c3}
+#projectDialog .dialog-actions{display:grid;grid-template-columns:auto 1fr;gap:10px;margin-top:22px}
+#projectDialog .dialog-actions button{min-height:52px;border-radius:16px}
+#projectDialog .create-project-submit{background:linear-gradient(100deg,#5425e9,#812dff,#4c21d8);border:1px solid #b58aff;box-shadow:0 0 20px #783fff88;font-size:17px}
+.project-card{border-radius:18px}
+@media(max-width:480px){#projectDialog{padding:18px}.orientation-option{min-height:100px}}
