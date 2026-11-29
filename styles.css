@@ -226,3 +226,6 @@ body.in-game-editor .layout{min-height:0}
  .editor-panel:first-child{grid-column:1;grid-row:1}
  .inspector{grid-column:1/-1;grid-row:2;max-height:190px;border-left:0;border-top:1px solid var(--line)}
 }
+
+/* La acción de crear proyecto vive en la barra inferior */
+#newProject,#newProjectTop,#emptyCreate{display:none!important}
