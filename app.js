@@ -200,3 +200,24 @@ updateAIStatus();
 function addMessage(text,role){const node=document.createElement('div');node.className='bubble '+role;node.textContent=text;$('messages').append(node);$('messages').scrollTop=$('messages').scrollHeight;}
 renderProjects();
 if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+
+document.getElementById('sideCreate')?.addEventListener('click',openDialog);
+document.getElementById('quickCreate')?.addEventListener('click',openDialog);
+document.getElementById('sideSettings')?.addEventListener('click',()=>document.getElementById('openSettings')?.click());
+document.getElementById('quickProjects')?.addEventListener('click',()=>showView('projects'));
+document.getElementById('quickScene')?.addEventListener('click',()=>showView('editor'));
+document.getElementById('quickCode')?.addEventListener('click',()=>{
+  showView('assistant');
+  const field=document.getElementById('chatInput');
+  if(field){field.value='Ayúdame a programar una función para mi juego.';field.focus();}
+});
+document.getElementById('quickSearch')?.addEventListener('click',()=>{
+  showView('assistant');
+  const field=document.getElementById('chatInput');
+  if(field){field.value='Ayúdame a investigar esta idea: ';field.focus();}
+});
+document.getElementById('quickImage')?.addEventListener('click',()=>{
+  showView('assistant');
+  const field=document.getElementById('chatInput');
+  if(field){field.value='Quiero planificar una imagen para mi juego. ';field.focus();}
+});
