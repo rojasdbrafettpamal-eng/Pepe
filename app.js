@@ -90,6 +90,23 @@ window.DaniaAI = async function(systemInstruction,prompt,jsonMode=false,onProvid
     ...(keys.openrouter?[{id:'openrouter',name:'OpenRouter',run:()=>requestOpenAICompatible('OpenRouter','https://openrouter.ai/api/v1/chat/completions',keys.openrouter,'openrouter/free',systemInstruction,prompt)}]:[])
   ];
   if(!available.length)throw new Error('Configura al menos una clave API en Ajustes.');
+  // Si el sitio está desplegado en Cloudflare Pages, utiliza primero el proxy del servidor.
+  try{
+    const serverResponse=await fetch(new URL('./api/chat',location.href),{
+      method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({message:prompt,keys,systemInstruction}),
+      signal:AbortSignal.timeout?AbortSignal.timeout(50000):undefined
+    });
+    const serverData=await serverResponse.json().catch(()=>null);
+    if(serverResponse.ok&&serverData&&typeof serverData.reply==='string'){
+      window.daniaLastProvider=serverData.provider||'Servidor danIA';
+      onProviderChange(window.daniaLastProvider,false);
+      return JSON.stringify(serverData);
+    }
+    if(serverResponse.status!==404&&serverResponse.status!==405){
+      console.warn('Proxy danIA no disponible; se probarán las conexiones directas:',serverData?.error||serverResponse.status);
+    }
+  }catch(error){console.info('El proxy de danIA no está disponible en este alojamiento; se probarán conexiones directas.');}
   const failures=[];
   for(let i=0;i<available.length;i++){
     const provider=available[i];
