@@ -10,17 +10,29 @@ export async function onRequestPost({ request, env }) {
     if (!message || message.length > 8000) return Response.json({ error: 'Escribe un mensaje de hasta 8000 caracteres.' }, { status: 400 });
     const model = env.GEMINI_MODEL || 'gemini-3.8-flash';
     const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
-    const result = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: SYSTEM }] },
-        contents: [{ role: 'user', parts: [{ text: message }] }],
-        generationConfig: { temperature: 0.45, maxOutputTokens: 16000, responseMimeType: 'application/json' }
-      })
-    });
-    const data = await result.json();
-    if (!result.ok) return Response.json({ error: data.error?.message || 'Gemini no pudo responder.' }, { status: result.status });
+    let result;
+    let data = {};
+    for (let attempt = 0; attempt < 3; attempt++) {
+      result = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: SYSTEM }] },
+          contents: [{ role: 'user', parts: [{ text: message }] }],
+          generationConfig: { temperature: 0.45, maxOutputTokens: 16000, responseMimeType: 'application/json' }
+        })
+      });
+      data = await result.json().catch(() => ({}));
+      if (result.ok || result.status !== 503 || attempt === 2) break;
+      await new Promise(resolve => setTimeout(resolve, 1500 * (attempt + 1)));
+    }
+    if (!result.ok) {
+      const detail = data.error?.message || 'Gemini no pudo responder.';
+      if (result.status === 503) {
+        return Response.json({ error: 'Gemini sigue saturado (503) después de varios intentos. Espera un momento y vuelve a enviar tu mensaje.' }, { status: 503 });
+      }
+      return Response.json({ error: detail }, { status: result.status });
+    }
     const raw = data.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('').trim() || '';
     let parsed;
     try { parsed = JSON.parse(raw); } catch { return Response.json({ error: 'La respuesta de la IA no llegó en el formato esperado. Inténtalo otra vez.' }, { status: 502 }); }
