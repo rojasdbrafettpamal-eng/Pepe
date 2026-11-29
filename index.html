@@ -54,6 +54,21 @@
       <section id="galleryView" class="view hidden"><div class="heading"><div><p class="eyebrow">COMUNIDAD DANIA</p><h1>Galería de juegos</h1><p class="muted">Descubre y juega proyectos publicados por otras personas.</p></div><button id="refreshGallery">↻ Actualizar</button></div><div id="publicGames" class="project-grid"></div></section>
       <section id="playView" class="view hidden"><div class="heading"><div><p class="eyebrow">JUGANDO EN DANIA</p><h1 id="publicGameTitle">Juego</h1></div><button class="back-gallery" onclick="location.href=location.pathname">Volver a danIA</button></div><iframe id="publicGameFrame" title="Juego público" sandbox="allow-scripts" allow="fullscreen" class="game-frame"></iframe></section>
     </section>
+    <aside class="right-rail" aria-label="Herramientas de danIA">
+      <section class="rail-card"><h2>⚡ Herramientas rápidas</h2><div class="quick-grid">
+        <button id="quickCreate" type="button"><span>🎮</span>Crear juego</button>
+        <button id="quickImage" type="button"><span>▧</span>Generar imagen</button>
+        <button id="quickCode" type="button"><span>‹/›</span>Programar</button>
+        <button id="quickScene" type="button"><span>◇</span>Editar escena</button>
+        <button id="quickSearch" type="button"><span>⌕</span>Buscar info</button>
+        <button id="quickProjects" type="button"><span>📁</span>Abrir proyecto</button>
+      </div></section>
+      <section class="rail-card"><h2>▣ Modelos de IA</h2>
+        <label class="model-choice"><input type="radio" name="modelChoice" checked><span class="model-dot"></span>Gemini · conectado</label>
+        <label class="model-choice disabled"><input type="radio" name="modelChoice" disabled><span class="model-dot"></span>Otros modelos · próximamente</label>
+      </section>
+      <section class="rail-ready"><b>✓ Todo listo</b><small>danIA está preparada para crear.</small></section>
+    </aside>
   </main>
   <dialog id="projectDialog">
     <form id="projectForm" method="dialog">
