@@ -56,7 +56,7 @@ window.DaniaGemini = async function(systemInstruction, prompt, jsonMode=false) {
     // Si el alojamiento estático no tiene /api/chat, continúa con la llamada directa.
   }
 
-  const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+  const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent';
   const generationConfig = { maxOutputTokens: 16000 };
   if (jsonMode) generationConfig.responseMimeType = 'application/json';
   let response;
