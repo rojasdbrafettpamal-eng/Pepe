@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#e9e8f5"><meta name="description" content="danIA Game Studio: crea y organiza proyectos de videojuegos.">
-  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=14">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=15">
   <title>danIA Game Studio</title>
 </head>
 <body>
@@ -63,10 +63,7 @@
         <button id="quickSearch" type="button"><span>⌕</span>Buscar info</button>
         <button id="quickProjects" type="button"><span>📁</span>Abrir proyecto</button>
       </div></section>
-      <section class="rail-card"><h2>▣ Modelos de IA</h2>
-        <label class="model-choice"><input type="radio" name="modelChoice" checked><span class="model-dot"></span>Gemini · conectado</label>
-        <label class="model-choice disabled"><input type="radio" name="modelChoice" disabled><span class="model-dot"></span>Otros modelos · próximamente</label>
-      </section>
+      <section class="rail-card"><h2>▣ Modelos de IA</h2><div id="modelProviders" class="model-providers"><div class="model-choice"><span class="model-dot"></span><span>Gemini</span><small class="provider-missing">Sin configurar</small></div><div class="model-choice"><span class="model-dot"></span><span>Groq</span><small class="provider-missing">Sin configurar</small></div><div class="model-choice"><span class="model-dot"></span><span>OpenRouter</span><small class="provider-missing">Sin configurar</small></div></div><p class="muted small">Cambio automático cuando un proveedor no responde.</p></section>
       <section class="rail-ready"><b>✓ Todo listo</b><small>danIA está preparada para crear.</small></section>
     </aside>
   </main>
@@ -91,12 +88,13 @@
   </dialog>
   <dialog id="settingsDialog" class="settings-dialog">
     <form id="settingsForm" method="dialog">
-      <div class="dialog-head"><div><p class="eyebrow">CONFIGURACIÓN PERSONAL</p><h2>Ajustes de IA</h2></div><button type="button" id="closeSettings" class="icon-button" aria-label="Cerrar">✕</button></div>
-      <p class="muted small">Configura tu conexión. La clave se mantiene en la sesión de este navegador y no se guarda en GitHub ni en los proyectos.</p>
-      <label for="aiProvider">Proveedor de IA</label><select id="aiProvider"><option value="gemini">Google Gemini</option><option value="other" disabled>Otros proveedores · próximamente</option></select>
-      <label for="apiKeyInput">Tu clave API de Gemini</label><div class="key-row"><input id="apiKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="Pega aquí tu clave de Gemini"><button id="toggleKey" type="button">Mostrar</button></div>
-      <p class="muted small">La clave se envía por HTTPS a danIA para realizar la consulta y no se almacena en el servidor. No la compartas ni la pegues en el chat.</p>
-      <div class="dialog-actions"><button type="button" id="clearSettings">Borrar clave</button><button type="submit" class="primary">Guardar ajustes</button></div>
+      <div class="dialog-head"><div><p class="eyebrow">CONFIGURACIÓN PERSONAL</p><h2>Proveedores de IA</h2></div><button type="button" id="closeSettings" class="icon-button" aria-label="Cerrar">✕</button></div>
+      <p class="muted small">Añade las claves de los proveedores que tengas. danIA probará primero Gemini, después Groq y luego OpenRouter. Si uno alcanza su cuota o falla, pasará al siguiente y conservará el historial.</p>
+      <section class="provider-setting"><label for="apiKeyInput">Google Gemini · clave API</label><div class="key-row"><input id="apiKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="Clave de Gemini"><button id="toggleKey" type="button">Mostrar</button></div><small>Obtén la clave en Google AI Studio.</small></section>
+      <section class="provider-setting"><label for="groqKeyInput">Groq · clave API</label><div class="key-row"><input id="groqKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="Clave de Groq"><button id="toggleGroqKey" type="button">Mostrar</button></div><small>Proveedor alternativo compatible con chat.</small></section>
+      <section class="provider-setting"><label for="openrouterKeyInput">OpenRouter · clave API</label><div class="key-row"><input id="openrouterKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="Clave de OpenRouter"><button id="toggleOpenRouterKey" type="button">Mostrar</button></div><small>Utiliza el enrutador de modelos gratuitos disponible.</small></section>
+      <p class="muted small">Las claves se guardan solo en la sesión de este navegador y nunca se escriben en GitHub. No las pegues en el chat ni las compartas. En GitHub Pages, las llamadas directas desde el navegador pueden exponerlas a quien tenga acceso al dispositivo; para una conexión más protegida hay que publicar también la función de servidor en Cloudflare Pages.</p>
+      <div class="dialog-actions"><button type="button" id="clearSettings">Borrar todas</button><button type="submit" class="primary">Guardar proveedores</button></div>
       <p id="settingsStatus" class="muted small" aria-live="polite"></p>
     </form>
   </dialog>
@@ -109,7 +107,7 @@
     <button class="dock-item nav" data-view="gallery" type="button"><span>🌐</span><small>Galería</small></button>
   </nav>
   <footer>danIA Game Studio · Estudio web 3D</footer>
-  <script src="app.js?v=23" defer></script>
+  <script src="app.js?v=24" defer></script>
   <script src="editor.js?v=4" defer></script>
   <script src="studio.js?v=5" defer></script>
 </body>
