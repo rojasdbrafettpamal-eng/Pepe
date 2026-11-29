@@ -75,3 +75,23 @@ textarea{line-height:1.55}
  .editor-workspace{grid-template-columns:150px minmax(0,1fr) 170px;height:calc(100% - 100px)}
  .editor-viewport canvas{min-height:0}
 }
+
+
+/* Ajustes, chat y controles de voz */
+.settings-button{font-size:20px;min-width:44px;padding:8px}
+.settings-dialog{max-width:480px}
+.key-row{display:flex;gap:8px;align-items:center}
+.key-row input{min-width:0;flex:1}
+.key-row button{flex:0 0 auto}
+.composer-actions{display:flex;gap:8px}
+.composer-actions button{min-width:92px}
+.voice-row{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px}
+.voice-row button{font-size:12px;padding:8px 11px;min-height:38px}
+#sendChat:disabled{opacity:.6;cursor:wait}
+@media(max-width:700px){
+ .settings-button{min-width:42px}
+ .top-actions{gap:6px}
+ .composer-actions{display:grid;grid-template-columns:1fr 1fr}
+ .composer-actions button{width:100%;min-width:0}
+ .voice-row{align-items:flex-start}
+}
