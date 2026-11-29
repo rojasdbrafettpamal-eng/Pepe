@@ -8,7 +8,7 @@ export async function onRequestPost({ request, env }) {
     const apiKey = userKey || env.GEMINI_API_KEY;
     if (!apiKey || apiKey.length > 512) return Response.json({ error: 'Configura una clave API válida de Gemini en Ajustes.' }, { status: 400 });
     if (!message || message.length > 8000) return Response.json({ error: 'Escribe un mensaje de hasta 8000 caracteres.' }, { status: 400 });
-    const model = env.GEMINI_MODEL || 'gemini-2.5-flash';
+    const model = env.GEMINI_MODEL || 'gemini-3.8-flash';
     const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/' + encodeURIComponent(model) + ':generateContent';
     const result = await fetch(endpoint, {
       method: 'POST',
