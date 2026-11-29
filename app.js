@@ -60,24 +60,32 @@ window.DaniaGemini = async function(systemInstruction, prompt, jsonMode=false) {
   const generationConfig = { maxOutputTokens: 16000 };
   if (jsonMode) generationConfig.responseMimeType = 'application/json';
   let response;
-  try {
-    response = await fetch(endpoint, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-      body: JSON.stringify({
-        systemInstruction: { parts: [{ text: systemInstruction }] },
-        contents: [{ role: 'user', parts: [{ text: prompt }] }],
-        generationConfig
-      }),
-      signal: AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined
-    });
-  } catch (error) {
-    if (error && error.name === 'TimeoutError') throw new Error('Gemini tardó demasiado en responder. Inténtalo otra vez.');
-    throw new Error('No se pudo conectar con Gemini. Comprueba Internet y vuelve a intentarlo. Detalle: ' + (error.message || 'fallo de red'));
+  let data = {};
+  // Gemini puede devolver 503 temporalmente cuando hay mucha demanda.
+  // Reintenta hasta dos veces con pausas crecientes, sin reenviar indefinidamente.
+  for (let attempt = 0; attempt < 3; attempt++) {
+    try {
+      response = await fetch(endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+        body: JSON.stringify({
+          systemInstruction: { parts: [{ text: systemInstruction }] },
+          contents: [{ role: 'user', parts: [{ text: prompt }] }],
+          generationConfig
+        }),
+        signal: AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined
+      });
+    } catch (error) {
+      if (error && error.name === 'TimeoutError') throw new Error('Gemini tardó demasiado en responder. Inténtalo otra vez.');
+      throw new Error('No se pudo conectar con Gemini. Comprueba Internet y vuelve a intentarlo. Detalle: ' + (error.message || 'fallo de red'));
+    }
+    data = await response.json().catch(() => ({}));
+    if (response.ok || response.status !== 503 || attempt === 2) break;
+    await new Promise(resolve => setTimeout(resolve, 1200 * (attempt + 1)));
   }
-  const data = await response.json().catch(() => ({}));
   if (!response.ok) {
     const message = data.error && data.error.message ? data.error.message : 'Error HTTP ' + response.status;
+    if (response.status === 503) throw new Error('Gemini sigue con mucha demanda (503). Espera un poco y vuelve a enviar el mensaje.');
     throw new Error('Google Gemini (' + response.status + '): ' + message);
   }
   const result = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
