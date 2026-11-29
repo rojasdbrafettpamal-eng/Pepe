@@ -104,7 +104,7 @@ window.DaniaAI = async function(systemInstruction,prompt,jsonMode=false,onProvid
       return JSON.stringify(serverData);
     }
     if(serverResponse.status!==404&&serverResponse.status!==405){
-      console.warn('Proxy danIA no disponible; se probarán las conexiones directas:',serverData?.error||serverResponse.status);
+      throw new Error(serverData?.error||'El servidor de danIA respondió con HTTP '+serverResponse.status+'.');
     }
   }catch(error){console.info('El proxy de danIA no está disponible en este alojamiento; se probarán conexiones directas.');}
   const failures=[];
@@ -193,14 +193,14 @@ $('chatForm').addEventListener('submit',async e=>{
   $('chatStatus').textContent='danIA está conectando con el primer proveedor disponible…';
   $('sendChat').disabled=true;$('sendChat').textContent='Enviando…';
   try{
-    const historyText=daniaConversation.slice(-30).map(item=>(item.role==='user'?'USUARIO: ':'DANIA: ')+item.text).join('\\n');
-    const contextualPrompt=('MEMORIA COMPARTIDA DE LA CONVERSACIÓN (continúa el trabajo anterior; no empieces desde cero):\\n'+historyText+'\\n\\nResponde al último mensaje del usuario manteniendo las decisiones y el contexto anteriores.').slice(-26000);
+    const historyText=daniaConversation.slice(-30).map(item=>(item.role==='user'?'USUARIO: ':'DANIA: ')+item.text).join('\n');
+    const contextualPrompt=('MEMORIA COMPARTIDA DE LA CONVERSACIÓN (continúa el trabajo anterior; no empieces desde cero):\n'+historyText+'\n\nResponde al último mensaje del usuario manteniendo las decisiones y el contexto anteriores.').slice(-26000);
     const raw=await window.DaniaAI(DANIA_CHAT_SYSTEM,contextualPrompt,true,(provider,switched)=>{
       $('chatStatus').textContent=switched?'El proveedor anterior no está disponible. Recuperando la conversación con '+provider+'…':'Conectando con '+provider+'…';
     });
     let data;
     try{data=JSON.parse(raw);}catch{
-      const cleaned=raw.replace(/^\`\`\`(?:json)?\\s*/i,'').replace(/\\s*\`\`\`$/,'');
+      const cleaned=raw.replace(/^\`\`\`(?:json)?\s*/i,'').replace(/\s*\`\`\`$/,'');
       data=JSON.parse(cleaned);
     }
     const reply=typeof data.reply==='string'&&data.reply.trim()?data.reply:'¡Listo! ¿Qué más hacemos?';
