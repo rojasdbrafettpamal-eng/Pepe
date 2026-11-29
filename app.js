@@ -56,37 +56,41 @@ window.DaniaGemini = async function(systemInstruction, prompt, jsonMode=false) {
     // Si el alojamiento estático no tiene /api/chat, continúa con la llamada directa.
   }
 
-  const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent';
   const generationConfig = { maxOutputTokens: 16000 };
   if (jsonMode) generationConfig.responseMimeType = 'application/json';
   let response;
   let data = {};
-  // Gemini puede devolver 503 temporalmente cuando hay mucha demanda.
-  // Reintenta hasta dos veces con pausas crecientes, sin reenviar indefinidamente.
-  for (let attempt = 0; attempt < 3; attempt++) {
-    try {
-      response = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
-        body: JSON.stringify({
-          systemInstruction: { parts: [{ text: systemInstruction }] },
-          contents: [{ role: 'user', parts: [{ text: prompt }] }],
-          generationConfig
-        }),
-        signal: AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined
-      });
-    } catch (error) {
-      if (error && error.name === 'TimeoutError') throw new Error('Gemini tardó demasiado en responder. Inténtalo otra vez.');
-      throw new Error('No se pudo conectar con Gemini. Comprueba Internet y vuelve a intentarlo. Detalle: ' + (error.message || 'fallo de red'));
+  // Si el modelo principal está saturado, prueba automáticamente un modelo Flash-Lite alternativo.
+  const models = ['gemini-3.8-flash', 'gemini-3.5-flash-lite'];
+  for (const model of models) {
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        response = await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + model + ':generateContent', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+          body: JSON.stringify({
+            systemInstruction: { parts: [{ text: systemInstruction }] },
+            contents: [{ role: 'user', parts: [{ text: prompt }] }],
+            generationConfig
+          }),
+          signal: AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined
+        });
+      } catch (error) {
+        if (error && error.name === 'TimeoutError') throw new Error('Gemini tardó demasiado en responder. Inténtalo otra vez.');
+        throw new Error('No se pudo conectar con Gemini. Comprueba Internet y vuelve a intentarlo. Detalle: ' + (error.message || 'fallo de red'));
+      }
+      data = await response.json().catch(() => ({}));
+      if (response.ok) break;
+      if (response.status !== 503) {
+        const detail = data.error && data.error.message ? data.error.message : 'Error HTTP ' + response.status;
+        throw new Error('Google Gemini (' + response.status + '): ' + detail);
+      }
+      if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 1800));
     }
-    data = await response.json().catch(() => ({}));
-    if (response.ok || response.status !== 503 || attempt === 2) break;
-    await new Promise(resolve => setTimeout(resolve, 1200 * (attempt + 1)));
+    if (response.ok) break;
   }
   if (!response.ok) {
-    const message = data.error && data.error.message ? data.error.message : 'Error HTTP ' + response.status;
-    if (response.status === 503) throw new Error('Gemini sigue con mucha demanda (503). Espera un poco y vuelve a enviar el mensaje.');
-    throw new Error('Google Gemini (' + response.status + '): ' + message);
+    throw new Error('Gemini está saturado en sus dos modelos disponibles (503). La aplicación ya intentó cambiar de modelo automáticamente. Inténtalo más tarde.');
   }
   const result = data.candidates && data.candidates[0] && data.candidates[0].content && data.candidates[0].content.parts
     ? data.candidates[0].content.parts.map(part => part.text || '').join('').trim() : '';
