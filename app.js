@@ -28,6 +28,28 @@ $('saveCode').addEventListener('click',()=>{if(!currentProject)return;currentPro
 $('runPreview').addEventListener('click',()=>{$('preview').srcdoc=$('codeEditor').value;});
 const settingsDialog = $('settingsDialog');
 const settingsKey = () => { try { return sessionStorage.getItem('dania-gemini-key') || ''; } catch { return ''; } };
+const DANIA_CHAT_SYSTEM = `Eres danIA, un asistente amable y experto en desarrollo de videojuegos 2D y 3D para danIA Game Studio. Habla en español claro. Ayuda a planificar, explicar y mejorar juegos. Si el usuario pide explícitamente crear un juego o una función jugable, genera también un documento HTML completo, autocontenido y ejecutable en un navegador móvil; usa Canvas 2D para juegos 2D o Three.js por CDN para juegos 3D. Incluye controles táctiles grandes, controles de teclado, objetivo, interfaz visible y adaptación a pantallas pequeñas. Evita contenido gráfico violento y código que intente leer cookies, claves o datos del sitio padre. Devuelve exclusivamente un objeto JSON válido con las propiedades "reply" (respuesta breve en español) y "html" (HTML completo cuando pidió crear/modificar un juego; cadena vacía para conversación normal). No uses Markdown fuera del JSON.`;
+window.DaniaGemini = async function(systemInstruction, prompt, jsonMode=false) {
+  const key = settingsKey();
+  if (!key) throw new Error('Abre Ajustes y configura tu clave API de Gemini.');
+  const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent';
+  const generationConfig = { temperature: 0.45, maxOutputTokens: 16000 };
+  if (jsonMode) generationConfig.responseMimeType = 'application/json';
+  const response = await fetch(endpoint, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: systemInstruction }] },
+      contents: [{ role: 'user', parts: [{ text: prompt }] }],
+      generationConfig
+    })
+  });
+  const data = await response.json().catch(() => ({}));
+  if (!response.ok) throw new Error(data.error?.message || 'Gemini respondió con un error (' + response.status + ').');
+  const result = data.candidates?.[0]?.content?.parts?.map(part => part.text || '').join('').trim() || '';
+  if (!result) throw new Error('Gemini no devolvió texto. Comprueba tu clave y los límites de uso.');
+  return result;
+};
 function updateAIStatus(){
   const ready = !!settingsKey();
   $('connection').textContent = ready ? 'IA: Gemini configurado' : 'IA: configura tu clave';
@@ -90,9 +112,8 @@ $('chatForm').addEventListener('submit',async e=>{
   if(!apiKey){$('chatStatus').textContent='Primero abre Ajustes ⚙️ y configura tu clave API de Gemini.';return;}
   addMessage(message,'user'); input.value=''; $('chatStatus').textContent='danIA está pensando…'; $('sendChat').disabled=true;
   try{
-    const response=await fetch('./api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message,apiKey})});
-    const data=await response.json().catch(()=>({}));
-    if(!response.ok)throw new Error(data.error||'No se pudo contactar con Gemini.');
+    const raw=await window.DaniaGemini(DANIA_CHAT_SYSTEM,message,true);
+    const data=JSON.parse(raw);
     const reply=data.reply||'¡Listo!'; addMessage(reply,'assistant'); speakReply(reply);
     if(data.html){const name=message.slice(0,48)||'Juego creado con danIA';createProject(name,'Juego web 3D',data.html);addMessage('He creado el proyecto y lo abrí en el editor. Ya puedes guardarlo, modificarlo y probarlo.','assistant');}
     $('chatStatus').textContent='Conectado a Gemini.';
