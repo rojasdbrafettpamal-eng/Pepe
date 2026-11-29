@@ -48,7 +48,7 @@
       if (!code.value.trim()) throw new Error('La IA no devolvió el juego.');
       if (!title.value.trim()) title.value = request.slice(0, 48);
       runCode(); showStatus('¡Juego creado! Pruébalo, edita el código o guárdalo como proyecto.');
-    } catch (error) { showStatus(error.message + ' Comprueba el despliegue y la configuración de Gemini.'); }
+    } catch (error) { showStatus(error.message + ' Comprueba la clave API y la conexión a Internet.'); }
     finally { generate.disabled = false; }
   });
   run.addEventListener('click', runCode);
