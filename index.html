@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#e9e8f5"><meta name="description" content="danIA Game Studio: crea y organiza proyectos de videojuegos.">
-  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=17">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg" type="image/svg+xml"><link rel="stylesheet" href="styles.css?v=18">
   <title>danIA Game Studio</title>
 </head>
 <body>
@@ -94,6 +94,7 @@
       <section class="provider-setting"><label for="grokKeyInput">Grok · clave API</label><div class="key-row"><input id="grokKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="Clave de Grok"><button id="toggleGrokKey" type="button">Mostrar</button></div><small>Usa una clave de API de xAI Console; no es la contraseña de la aplicación Grok. El uso de la API puede tener coste.</small></section>
       <section class="provider-setting"><label for="openrouterKeyInput">OpenRouter · clave API</label><div class="key-row"><input id="openrouterKeyInput" type="password" autocomplete="off" spellcheck="false" placeholder="Clave de OpenRouter"><button id="toggleOpenRouterKey" type="button">Mostrar</button></div><small>Utiliza el enrutador de modelos gratuitos disponible.</small></section>
       <p class="muted small">Las claves se guardan solo en la sesión de este navegador y nunca se escriben en GitHub. No las pegues en el chat ni las compartas. En GitHub Pages, las llamadas directas desde el navegador pueden exponerlas a quien tenga acceso al dispositivo; para una conexión más protegida hay que publicar también la función de servidor en Cloudflare Pages.</p>
+      <section class="provider-setting notification-setting"><h3>🔔 Notificaciones</h3><p class="muted small">Recibe un aviso cuando danIA detecte que la IA volvió a responder después de un error de conexión. La página debe estar abierta para detectar la recuperación.</p><button type="button" id="enableNotifications">Activar notificaciones</button><p id="notificationStatus" class="muted small" aria-live="polite">Permiso del navegador: pendiente.</p></section>
       <div class="dialog-actions"><button type="button" id="clearSettings">Borrar todas</button><button type="submit" class="primary">Guardar proveedores</button></div>
       <p id="settingsStatus" class="muted small" aria-live="polite"></p>
     </form>
@@ -107,7 +108,7 @@
     <button class="dock-item nav" data-view="gallery" type="button"><span>🌐</span><small>Galería</small></button>
   </nav>
   <footer>danIA Game Studio · Estudio web 3D</footer>
-  <script src="app.js?v=28" defer></script>
+  <script src="app.js?v=29" defer></script>
   <script src="editor.js?v=5" defer></script>
   <script src="studio.js?v=5" defer></script>
 </body>
