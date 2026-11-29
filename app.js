@@ -32,8 +32,32 @@ const DANIA_CHAT_SYSTEM = `Eres danIA, un asistente amable y experto en desarrol
 window.DaniaGemini = async function(systemInstruction, prompt, jsonMode=false) {
   const key = settingsKey();
   if (!key) throw new Error('No hay una clave API configurada. Abre Ajustes.');
+
+  // Primero intenta la función segura de Cloudflare Pages.
+  // En GitHub Pages esa ruta no existe; en ese caso usa la conexión directa ya configurada.
+  const apiUrl = new URL('./api/chat', location.href);
+  try {
+    const serverResponse = await fetch(apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ message: prompt, apiKey: key }),
+      signal: AbortSignal.timeout ? AbortSignal.timeout(90000) : undefined
+    });
+    const serverData = await serverResponse.json().catch(() => null);
+    if (serverResponse.ok && serverData && typeof serverData.reply === 'string') {
+      return JSON.stringify(serverData);
+    }
+    if (serverResponse.status !== 404 && serverResponse.status !== 405) {
+      throw new Error(serverData?.error || 'El servidor de danIA respondió con HTTP ' + serverResponse.status + '.');
+    }
+  } catch (error) {
+    if (error?.name === 'TimeoutError') throw new Error('El servidor de danIA tardó demasiado. Inténtalo otra vez.');
+    if (error instanceof Error && !/Failed to fetch|NetworkError|Load failed/i.test(error.message)) throw error;
+    // Si el alojamiento estático no tiene /api/chat, continúa con la llamada directa.
+  }
+
   const endpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent';
-  const generationConfig = { maxOutputTokens: 16000, thinkingConfig: { thinkingLevel: 'low' } };
+  const generationConfig = { maxOutputTokens: 16000 };
   if (jsonMode) generationConfig.responseMimeType = 'application/json';
   let response;
   try {
@@ -49,7 +73,7 @@ window.DaniaGemini = async function(systemInstruction, prompt, jsonMode=false) {
     });
   } catch (error) {
     if (error && error.name === 'TimeoutError') throw new Error('Gemini tardó demasiado en responder. Inténtalo otra vez.');
-    throw new Error('No se pudo llegar a Google Gemini. Comprueba Internet o prueba desde Chrome. Detalle: ' + (error.message || 'fallo de red'));
+    throw new Error('No se pudo conectar con Gemini. Comprueba Internet y vuelve a intentarlo. Detalle: ' + (error.message || 'fallo de red'));
   }
   const data = await response.json().catch(() => ({}));
   if (!response.ok) {
@@ -121,18 +145,43 @@ $('voiceInput').addEventListener('click',()=>{
   try{recognition.start();}catch{$('voiceStatus').textContent='No se pudo iniciar el micrófono.';recognition=null;$('voiceInput').textContent='🎙️ Dictar';}
 });
 $('chatForm').addEventListener('submit',async e=>{
-  e.preventDefault(); const input=$('chatInput'); const message=input.value.trim(); if(!message)return;
-  const apiKey=settingsKey();
-  if(!apiKey){$('chatStatus').textContent='Primero abre Ajustes ⚙️ y configura tu clave API de Gemini.';return;}
-  addMessage(message,'user'); input.value=''; $('chatStatus').textContent='danIA está pensando…'; $('sendChat').disabled=true;
+  e.preventDefault();
+  const input=$('chatInput');
+  const message=input.value.trim();
+  if(!message)return;
+  if(!settingsKey()){
+    $('chatStatus').textContent='Primero abre Ajustes ⚙️ y configura tu clave API de Gemini.';
+    return;
+  }
+  addMessage(message,'user');
+  input.value='';
+  $('chatStatus').textContent='danIA está conectando…';
+  $('sendChat').disabled=true;
+  $('sendChat').textContent='Enviando…';
   try{
     const raw=await window.DaniaGemini(DANIA_CHAT_SYSTEM,message,true);
-    const data=JSON.parse(raw);
-    const reply=data.reply||'¡Listo!'; addMessage(reply,'assistant'); speakReply(reply);
-    if(data.html){const name=message.slice(0,48)||'Juego creado con danIA';createProject(name,'Juego web 3D',data.html);addMessage('He creado el proyecto y lo abrí en el editor. Ya puedes guardarlo, modificarlo y probarlo.','assistant');}
-    $('chatStatus').textContent='Conectado a Gemini.';
-  }catch(err){addMessage('No pude responder: '+err.message,'assistant');$('chatStatus').textContent='Error de conexión: '+err.message;}
-  finally{$('sendChat').disabled=false;}
+    let data;
+    try{data=JSON.parse(raw);}catch{
+      const cleaned=raw.replace(/^```(?:json)?\s*/i,'').replace(/\s*```$/,'');
+      data=JSON.parse(cleaned);
+    }
+    const reply=typeof data.reply==='string'&&data.reply.trim()?data.reply:'¡Listo! ¿Qué más hacemos?';
+    addMessage(reply,'assistant');
+    speakReply(reply);
+    if(data.html){
+      const name=message.slice(0,48)||'Juego creado con danIA';
+      createProject(name,'Juego web 3D',data.html);
+      addMessage('He creado el proyecto y lo abrí en el editor. Ya puedes guardarlo, modificarlo y probarlo.','assistant');
+    }
+    $('chatStatus').textContent='Conectado con Gemini.';
+  }catch(err){
+    if(!input.value.trim())input.value=message;
+    addMessage('No pude enviar el mensaje: '+(err.message||'error desconocido'),'assistant');
+    $('chatStatus').textContent='Error: '+(err.message||'No se pudo conectar.');
+  }finally{
+    $('sendChat').disabled=false;
+    $('sendChat').textContent='Enviar';
+  }
 });
 updateAIStatus();
 function addMessage(text,role){const node=document.createElement('div');node.className='bubble '+role;node.textContent=text;$('messages').append(node);$('messages').scrollTop=$('messages').scrollHeight;}
