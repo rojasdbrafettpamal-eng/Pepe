@@ -27,7 +27,7 @@ document.querySelectorAll('.nav').forEach(b=>b.addEventListener('click',()=>show
 $('saveCode').addEventListener('click',()=>{if(!currentProject)return;currentProject.code=$('codeEditor').value;currentProject.updated=new Date().toISOString();persist();$('saveCode').textContent='Guardado ✓';setTimeout(()=>$('saveCode').textContent='Guardar',1200);});
 $('runPreview').addEventListener('click',()=>{$('preview').srcdoc=$('codeEditor').value;});
 const settingsDialog = $('settingsDialog');
-const AI_KEY_IDS = { gemini: 'dania-gemini-key', groq: 'dania-groq-key', openrouter: 'dania-openrouter-key' };
+const AI_KEY_IDS = { gemini: 'dania-gemini-key', grok: 'dania-grok-key', openrouter: 'dania-openrouter-key' };
 function readAIKeys(){
   const keys={};
   try{for(const [provider,storageKey] of Object.entries(AI_KEY_IDS))keys[provider]=sessionStorage.getItem(storageKey)||'';}catch{}
@@ -71,7 +71,7 @@ async function requestGemini(key,systemInstruction,prompt,jsonMode){
 }
 window.DaniaAI = async function(systemInstruction,prompt,jsonMode=false,onProviderChange=()=>{}){
   const keys=readAIKeys();
-  // En Cloudflare Pages, el proxy privado gestiona Gemini, Groq y OpenRouter.
+  // En Cloudflare Pages, el proxy privado gestiona Gemini, Grok y OpenRouter.
   try{
     const serverResponse=await fetch(new URL('./api/chat',location.href),{
       method:'POST',headers:{'Content-Type':'application/json'},
@@ -81,7 +81,7 @@ window.DaniaAI = async function(systemInstruction,prompt,jsonMode=false,onProvid
     const serverData=await serverResponse.json().catch(()=>null);
     if(serverResponse.ok&&serverData&&typeof serverData.reply==='string'){
       window.daniaLastProvider=serverData.provider||'Servidor danIA';
-      const firstConfigured=['gemini','groq','openrouter'].find(id=>!!keys[id]);
+      const firstConfigured=['gemini','grok','openrouter'].find(id=>!!keys[id]);
       window.daniaSwitchedProvider=!!(firstConfigured&&window.daniaLastProvider.toLowerCase()!==firstConfigured.toLowerCase());
       onProviderChange(window.daniaLastProvider,window.daniaSwitchedProvider);
       return JSON.stringify(serverData);
@@ -93,10 +93,10 @@ window.DaniaAI = async function(systemInstruction,prompt,jsonMode=false,onProvid
     if(error instanceof Error&&!/Failed to fetch|NetworkError|Load failed|404|405/i.test(error.message))throw error;
   }
   // GitHub Pages no ejecuta funciones de servidor: solo mantenemos la conexión Gemini existente.
-  if(keys.groq||keys.openrouter){
-    throw new Error('Las claves de Groq y OpenRouter están guardadas, pero el cambio automático necesita publicar el servidor de danIA en Cloudflare Pages. GitHub Pages no ejecuta /api/chat.');
+  if(keys.grok||keys.openrouter){
+    throw new Error('Las claves de Grok y OpenRouter están guardadas, pero el cambio automático necesita publicar el servidor de danIA en Cloudflare Pages. GitHub Pages no ejecuta /api/chat.');
   }
-  if(!keys.gemini)throw new Error('Configura una clave Gemini o publica el servidor de danIA en Cloudflare Pages para usar Groq y OpenRouter.');
+  if(!keys.gemini)throw new Error('Configura una clave Gemini o publica el servidor de danIA en Cloudflare Pages para usar Grok y OpenRouter.');
   onProviderChange('Gemini',false);
   const raw=await requestGemini(keys.gemini,systemInstruction,prompt,jsonMode);
   window.daniaLastProvider='Gemini';
@@ -106,13 +106,13 @@ window.DaniaAI = async function(systemInstruction,prompt,jsonMode=false,onProvid
 function updateAIStatus(){
   const keys=readAIKeys();
   const active=Object.entries(keys).filter(([,value])=>!!value).map(([name])=>name);
-  const names={gemini:'Gemini',groq:'Groq',openrouter:'OpenRouter'};
+  const names={gemini:'Gemini',grok:'Grok',openrouter:'OpenRouter'};
   $('connection').textContent=active.length?'IA: '+active.length+' proveedor(es) listo(s)':'IA: configura tus claves';
   $('chatStatus').textContent=active.length?'Respaldo automático activo: '+active.map(x=>names[x]).join(', ')+'.':'Abre Ajustes ⚙️ para configurar uno o más proveedores de IA.';
   const modelList=$('modelProviders');
   if(modelList){
     modelList.replaceChildren();
-    for(const id of ['gemini','groq','openrouter']){
+    for(const id of ['gemini','grok','openrouter']){
       const row=document.createElement('div');row.className='model-choice';
       const dot=document.createElement('span');dot.className='model-dot';
       const label=document.createElement('span');label.textContent=names[id];
@@ -125,7 +125,7 @@ function updateAIStatus(){
 $('openSettings').addEventListener('click',()=>{
   const keys=readAIKeys();
   $('apiKeyInput').value=keys.gemini;
-  $('groqKeyInput').value=keys.groq;
+  $('grokKeyInput').value=keys.grok;
   $('openrouterKeyInput').value=keys.openrouter;
   $('settingsStatus').textContent='';
   if(typeof settingsDialog.showModal==='function')settingsDialog.showModal();else settingsDialog.setAttribute('open','');
@@ -133,19 +133,19 @@ $('openSettings').addEventListener('click',()=>{
 function closeSettings(){if(typeof settingsDialog.close==='function')settingsDialog.close();else settingsDialog.removeAttribute('open');}
 $('closeSettings').addEventListener('click',closeSettings);
 settingsDialog.addEventListener('click',e=>{if(e.target===settingsDialog)closeSettings();});
-for(const [buttonId,inputId] of [['toggleKey','apiKeyInput'],['toggleGroqKey','groqKeyInput'],['toggleOpenRouterKey','openrouterKeyInput']]){
+for(const [buttonId,inputId] of [['toggleKey','apiKeyInput'],['toggleGrokKey','grokKeyInput'],['toggleOpenRouterKey','openrouterKeyInput']]){
   $(buttonId).addEventListener('click',()=>{
     const field=$(inputId),show=field.type==='password';field.type=show?'text':'password';$(buttonId).textContent=show?'Ocultar':'Mostrar';
   });
 }
 $('clearSettings').addEventListener('click',()=>{
   saveAIKeys({});
-  for(const id of ['apiKeyInput','groqKeyInput','openrouterKeyInput'])$(id).value='';
+  for(const id of ['apiKeyInput','grokKeyInput','openrouterKeyInput'])$(id).value='';
   $('settingsStatus').textContent='Se borraron las claves de esta sesión.';updateAIStatus();
 });
 $('settingsForm').addEventListener('submit',e=>{
   e.preventDefault();
-  const saved=saveAIKeys({gemini:$('apiKeyInput').value,groq:$('groqKeyInput').value,openrouter:$('openrouterKeyInput').value});
+  const saved=saveAIKeys({gemini:$('apiKeyInput').value,grok:$('grokKeyInput').value,openrouter:$('openrouterKeyInput').value});
   if(!saved){$('settingsStatus').textContent='El navegador no permitió guardar las claves en esta sesión.';return;}
   $('settingsStatus').textContent='Proveedores guardados en esta sesión.';
   updateAIStatus();closeSettings();
