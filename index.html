@@ -9,8 +9,21 @@
 <body>
   <header class="topbar"><a class="brand" href="#"><img src="icon.svg" alt="" width="34" height="34"><span>danIA <small>GAME STUDIO</small></span></a><div class="top-actions"><span id="connection" class="status">IA: configura tu clave</span><button id="openSettings" class="settings-button" type="button" aria-label="Abrir ajustes" title="Ajustes">⚙️</button><button id="newProjectTop" class="primary">＋ Nuevo proyecto</button></div></header>
   <main class="layout">
+    <aside class="sidebar">
+      <a class="sidebar-brand" href="#"><span class="brand-mark">🎮</span><span><b>danIA</b><small>GAME STUDIO</small></span></a>
+      <nav class="side-navigation" aria-label="Navegación principal">
+        <button class="side-link nav active" data-view="assistant" type="button"><span>⌂</span>Inicio</button>
+        <button class="side-link" id="sideCreate" type="button"><span>＋</span>Crear</button>
+        <button class="side-link nav" data-view="editor" type="button"><span>⌘</span>Editor</button>
+        <button class="side-link nav" data-view="studio" type="button"><span>◇</span>Estudio 3D</button>
+        <button class="side-link nav" data-view="projects" type="button"><span>▣</span>Proyectos</button>
+        <button class="side-link nav" data-view="gallery" type="button"><span>▧</span>Galería</button>
+        <button class="side-link" id="sideSettings" type="button"><span>⚙</span>Configuración</button>
+      </nav>
+      <div class="sidebar-promo"><span>♛</span><b>danIA Pro</b><p>Tu IA, tu estudio,<br>sin límites.</p></div>
+    </aside>
     <section class="content">
-      <section id="projectsView" class="view"><div class="heading"><div><p class="eyebrow">TU ESPACIO DE CREACIÓN</p><h1>Mis proyectos</h1><p class="muted">Crea un proyecto y empieza a construir tu juego.</p></div><button id="newProject" class="primary">＋ Crear proyecto</button></div><div id="projectList" class="project-grid"></div></section>
+      <section id="projectsView" class="view hidden"><div class="heading"><div><p class="eyebrow">TU ESPACIO DE CREACIÓN</p><h1>Mis proyectos</h1><p class="muted">Crea un proyecto y empieza a construir tu juego.</p></div><button id="newProject" class="primary">＋ Crear proyecto</button></div><div id="projectList" class="project-grid"></div></section>
       <section id="editorView" class="view hidden editor-view">
         <div class="editor-top"><button id="editorBack">← Proyectos</button><div><b id="editorProjectName">Mi proyecto</b><small id="editorMode">2D</small></div><span id="editorSaveState">Sin guardar</span><button id="editorSave" class="primary">Guardar</button></div>
         <div class="editor-toolbar"><button id="editorTest">▶ Probar</button><button id="editorFullscreen">⛶ Pantalla completa</button><span>Editor visual · Escena</span></div>
@@ -21,7 +34,7 @@
         </div>
         <details class="code-tools"><summary>Scripts de objetos (jugador, enemigos y otros)</summary><div class="script-editor"><p class="muted small">Selecciona un objeto en la lista y escribe su comportamiento en JavaScript. El script se guarda dentro del proyecto.</p><label for="objectScript">Script del objeto seleccionado</label><textarea id="objectScript" rows="12" spellcheck="false" placeholder="// Ejemplo: comportamiento del jugador\n// Aquí puedes escribir la lógica del objeto."></textarea><div class="button-row"><button id="scriptTemplate">Plantilla de jugador</button><button id="saveObjectScript" class="primary">Guardar script</button></div><p id="scriptStatus" class="muted small" aria-live="polite">Selecciona un objeto para editar su script.</p></div></details><details class="code-tools"><summary>Herramientas avanzadas: código HTML</summary><div class="heading"><h3 id="editorTitle">Código del proyecto</h3><div class="button-row"><button id="saveCode">Guardar código</button><button id="runPreview" class="primary">Ejecutar código</button></div></div><textarea id="codeEditor" spellcheck="false"></textarea><iframe id="preview" title="Vista previa del código" sandbox="allow-scripts"></iframe></details>
       </section>
-      <section id="assistantView" class="view hidden"><div class="heading"><div><p class="eyebrow">ASISTENTE</p><h1>Habla con danIA</h1><p class="muted">Habla con danIA, pídele ideas o dile que construya tu juego.</p></div></div><div class="chat-panel"><div id="messages" class="messages"><div class="bubble assistant">¡Hola! Soy el asistente de danIA. ¡Hola! Soy danIA. Puedo ayudarte a diseñar tu juego y, crear proyectos directamente en tu editor.</div></div><form id="chatForm" class="composer"><textarea id="chatInput" rows="2" placeholder="Ej.: Crea un juego 3D de carreras..." required></textarea><div class="composer-actions"><button id="voiceInput" type="button" aria-label="Dictar mensaje" title="Dictar mensaje">🎙️ Dictar</button><button id="sendChat" class="primary" type="submit">Enviar</button></div></form><div class="voice-row"><button id="toggleSpeech" type="button" aria-pressed="false">🔊 Leer respuestas: desactivado</button><span id="voiceStatus" class="muted small" aria-live="polite">Puedes escribir o dictar tu mensaje.</span></div><p id="chatStatus" class="muted small">La conexión de IA requiere activar el servidor seguro.</p></div></section>
+      <section id="assistantView" class="view"><div class="welcome-hero"><div class="robot-art" aria-hidden="true">🤖</div><div class="welcome-copy"><h1>¡Hola, soy <span>danIA!</span></h1><p>Tu asistente inteligente de<br>Game Studio.</p><b>¿En qué puedo ayudarte hoy?</b></div></div><div class="chat-panel"><div id="messages" class="messages"><div class="bubble assistant">¡Hola! Soy el asistente de danIA. ¡Hola! Soy danIA. Puedo ayudarte a diseñar tu juego y, crear proyectos directamente en tu editor.</div></div><form id="chatForm" class="composer"><textarea id="chatInput" rows="2" placeholder="Ej.: Crea un juego 3D de carreras..." required></textarea><div class="composer-actions"><button id="voiceInput" type="button" aria-label="Dictar mensaje" title="Dictar mensaje">🎙️ Dictar</button><button id="sendChat" class="primary" type="submit">Enviar</button></div></form><div class="voice-row"><button id="toggleSpeech" type="button" aria-pressed="false">🔊 Leer respuestas: desactivado</button><span id="voiceStatus" class="muted small" aria-live="polite">Puedes escribir o dictar tu mensaje.</span></div><p id="chatStatus" class="muted small">La conexión de IA requiere activar el servidor seguro.</p></div></section>
       <section id="studioView" class="view hidden">
         <div class="heading"><div><p class="eyebrow">MOTOR 3D WEB</p><h1>Estudio 3D</h1><p class="muted">Crea un juego 3D para navegador, guárdalo y compártelo con la comunidad.</p></div></div>
         <div class="studio-grid">
@@ -73,10 +86,10 @@
     </form>
   </dialog>
   <nav class="bottom-dock" aria-label="Navegación principal">
-    <button class="dock-item nav active" data-view="projects" type="button"><span>▦</span><small>Proyectos</small></button>
+    <button class="dock-item nav" data-view="projects" type="button"><span>▦</span><small>Proyectos</small></button>
     <button class="dock-item dock-create" id="dockNewProject" type="button"><span>＋</span><small>Crear</small></button>
     <button class="dock-item nav" data-view="editor" type="button"><span>⌘</span><small>Editor</small></button>
-    <button class="dock-item nav" data-view="assistant" type="button"><span>✦</span><small>Guía IA</small></button>
+    <button class="dock-item nav active" data-view="assistant" type="button"><span>✦</span><small>Guía IA</small></button>
     <button class="dock-item nav" data-view="studio" type="button"><span>▣</span><small>Estudio 3D</small></button>
     <button class="dock-item nav" data-view="gallery" type="button"><span>🌐</span><small>Galería</small></button>
   </nav>
